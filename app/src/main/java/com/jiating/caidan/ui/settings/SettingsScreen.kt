@@ -1,0 +1,166 @@
+package com.jiating.caidan.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.jiating.caidan.BuildConfig
+import com.jiating.caidan.R
+import com.jiating.caidan.data.MealRepository
+import com.jiating.caidan.domain.AppSettings
+import com.jiating.caidan.domain.ThemeMode
+import com.jiating.caidan.ui.TopLevelScaffold
+import com.jiating.caidan.ui.common.PageFrame
+import com.jiating.caidan.ui.common.SectionTitle
+import com.jiating.caidan.ui.common.Stepper
+import com.jiating.caidan.ui.common.WarmCard
+import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.TopDestination
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(private val repository: MealRepository) : ViewModel() {
+    val settings = repository.observeSettings().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        AppSettings.Default,
+    )
+
+    fun setFamilyName(name: String) {
+        viewModelScope.launch { repository.setFamilyName(name) }
+    }
+
+    fun setServings(servings: Int) {
+        viewModelScope.launch { repository.setDefaultServings(servings) }
+    }
+
+    fun setTheme(theme: ThemeMode) {
+        viewModelScope.launch { repository.setTheme(theme) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(onNavigate: (String) -> Unit) {
+    val viewModel = mealViewModel { SettingsViewModel(it.repository) }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var name by remember { mutableStateOf<String?>(null) }
+    val shownName = name ?: settings.familyName
+    LaunchedEffect(shownName) {
+        if (name != null && shownName.isNotBlank()) {
+            kotlinx.coroutines.delay(400)
+            viewModel.setFamilyName(shownName)
+        }
+    }
+    TopLevelScaffold(
+        currentRoute = TopDestination.SETTINGS.route,
+        onNavigate = onNavigate,
+        topBar = {
+            TopAppBar(title = {
+                Text(stringResource(R.string.settings_title), modifier = Modifier.semantics { heading() })
+            })
+        },
+    ) { padding ->
+        PageFrame(Modifier.padding(padding)) {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                WarmCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionTitle(stringResource(R.string.settings_family))
+                        OutlinedTextField(
+                            value = shownName,
+                            onValueChange = { name = it.take(20) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.settings_family_name)) },
+                            supportingText = { Text(stringResource(R.string.settings_family_help)) },
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.settings_servings), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.settings_servings_help),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Stepper(
+                                value = stringResource(R.string.dish_servings_value, settings.defaultServings),
+                                onDecrease = { viewModel.setServings(settings.defaultServings - 1) },
+                                onIncrease = { viewModel.setServings(settings.defaultServings + 1) },
+                                decreaseDescription = stringResource(R.string.cd_decrease_servings),
+                                increaseDescription = stringResource(R.string.cd_increase_servings),
+                            )
+                        }
+                    }
+                }
+                WarmCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionTitle(stringResource(R.string.settings_theme))
+                        val options = listOf(
+                            ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                            ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                            ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+                        )
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            options.forEachIndexed { index, (mode, label) ->
+                                SegmentedButton(
+                                    selected = settings.theme == mode,
+                                    onClick = { viewModel.setTheme(mode) },
+                                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                                ) { Text(label) }
+                            }
+                        }
+                    }
+                }
+                WarmCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionTitle(stringResource(R.string.settings_about))
+                        Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(R.string.settings_seed_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
