@@ -19,6 +19,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 掌玩 Mini 2：1920×1200、270dpi。
  * 竖屏 1200×1920（约 711×1138dp），横屏 1920×1200（约 1138×711dp）。
+ * 设计优先验证平板横/竖屏各模块效果。
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -37,52 +38,78 @@ class PadScreenshotTest {
 
     private fun capture(folder: String, twoPane: Boolean) {
         val out = File("../docs/screenshots/pad/$folder").apply { mkdirs() }
-        rule.waitUntil(timeoutMillis = 10_000) {
+        val artifacts = File("/opt/cursor/artifacts/pad-$folder").apply { mkdirs() }
+
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "week.png")
+        saveBoth(out, artifacts, "01-home.png")
 
         clickText("菜谱", preferLast = true)
-        rule.waitUntil(timeoutMillis = 10_000) {
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("搜索菜名、食材或标签").fetchSemanticsNodes().isNotEmpty()
         }
         val sampleDish = firstVisibleDishName()
         if (twoPane) {
             clickText(sampleDish, preferLast = false)
-            rule.waitUntil(timeoutMillis = 10_000) {
-                rule.onAllNodesWithText("菜谱份量").fetchSemanticsNodes().isNotEmpty() ||
+            rule.waitUntil(timeoutMillis = 15_000) {
+                rule.onAllNodesWithText("谁会做").fetchSemanticsNodes().isNotEmpty() ||
                     rule.onAllNodesWithText("用料").fetchSemanticsNodes().isNotEmpty() ||
-                    rule.onAllNodesWithText("谁会做").fetchSemanticsNodes().isNotEmpty()
+                    rule.onAllNodesWithText("菜谱份量").fetchSemanticsNodes().isNotEmpty()
             }
-            save(out, "recipes.png")
+            saveBoth(out, artifacts, "02-recipes.png")
         } else {
-            save(out, "recipes.png")
+            saveBoth(out, artifacts, "02-recipes.png")
             clickText(sampleDish, preferLast = false)
-            rule.waitUntil(timeoutMillis = 10_000) {
-                rule.onAllNodesWithText("用料").fetchSemanticsNodes().isNotEmpty() ||
-                    rule.onAllNodesWithText("谁会做").fetchSemanticsNodes().isNotEmpty()
+            rule.waitUntil(timeoutMillis = 15_000) {
+                rule.onAllNodesWithText("谁会做").fetchSemanticsNodes().isNotEmpty() ||
+                    rule.onAllNodesWithText("用料").fetchSemanticsNodes().isNotEmpty()
             }
-            save(out, "recipe-detail.png")
+            saveBoth(out, artifacts, "02b-recipe-detail.png")
             rule.runOnUiThread {
                 rule.activity.onBackPressedDispatcher.onBackPressed()
             }
             rule.waitForIdle()
         }
 
-        clickText("首页", preferLast = true)
-        save(out, "home.png")
+        clickText("冰箱", preferLast = true)
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithText("冰箱库存").fetchSemanticsNodes().isNotEmpty()
+        }
+        saveBoth(out, artifacts, "03-fridge.png")
 
         clickText("家人", preferLast = true)
-        rule.waitUntil(timeoutMillis = 10_000) {
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("林妈妈").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "family.png")
+        saveBoth(out, artifacts, "04-family.png")
+
+        clickText("林妈妈", preferLast = false)
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithText("卡通头像").fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithText("爸爸").fetchSemanticsNodes().isNotEmpty()
+        }
+        saveBoth(out, artifacts, "04b-family-editor.png")
+        rule.runOnUiThread {
+            rule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        rule.waitForIdle()
 
         clickText("设置", preferLast = true)
-        rule.waitUntil(timeoutMillis = 10_000) {
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("家庭名称").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "settings.png")
+        saveBoth(out, artifacts, "05-settings.png")
+
+        // 兼容旧文件名，便于文档引用
+        copyAlias(out, "01-home.png", "home.png")
+        copyAlias(out, "01-home.png", "week.png")
+        copyAlias(out, "02-recipes.png", "recipes.png")
+        copyAlias(out, "04-family.png", "family.png")
+        copyAlias(out, "05-settings.png", "settings.png")
+        if (!twoPane) {
+            copyAlias(out, "02b-recipe-detail.png", "recipe-detail.png")
+        }
     }
 
     private fun clickText(text: String, preferLast: Boolean) {
@@ -107,13 +134,24 @@ class PadScreenshotTest {
         }
     }
 
-    private fun save(out: File, name: String) {
+    private fun saveBoth(out: File, artifacts: File, name: String) {
         rule.waitForIdle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        val file = File(out, name)
-        FileOutputStream(file).use { stream ->
+        write(out, name, bitmap)
+        write(artifacts, name, bitmap)
+        println("screenshot ${File(out, name).absolutePath} ${bitmap.width}x${bitmap.height}")
+    }
+
+    private fun write(dir: File, name: String, bitmap: Bitmap) {
+        FileOutputStream(File(dir, name)).use { stream ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         }
-        println("screenshot ${file.absolutePath} ${bitmap.width}x${bitmap.height}")
+    }
+
+    private fun copyAlias(out: File, from: String, to: String) {
+        val src = File(out, from)
+        if (src.exists()) {
+            src.copyTo(File(out, to), overwrite = true)
+        }
     }
 }

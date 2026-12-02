@@ -416,6 +416,7 @@ private fun CanCookStatusBubbles(
     canCookMemberIds: Set<Long>,
     onToggle: (Long) -> Unit,
 ) {
+    val layout = rememberMenuLayout()
     if (members.isEmpty()) {
         Text(
             stringResource(R.string.dish_can_cook_empty_members),
@@ -425,15 +426,15 @@ private fun CanCookStatusBubbles(
         return
     }
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (layout.isPad) 12.dp else 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (layout.isPad) 12.dp else 8.dp),
     ) {
         members.forEachIndexed { index, member ->
             val selected = member.id in canCookMemberIds
             MemberAvatar(
                 name = member.name,
                 index = index,
-                sizeDp = 36,
+                sizeDp = layout.canCookBubbleDp,
                 avatarKey = member.avatarKey,
                 selected = selected,
                 onClick = { onToggle(member.id) },

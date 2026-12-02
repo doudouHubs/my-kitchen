@@ -235,10 +235,14 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
                 ) {
                     itemsIndexed(list, key = { _, member -> member.id }) { index, member ->
                         WarmCard(modifier = Modifier.clickable(role = Role.Button) { onOpenMember(member.id) }) {
-                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.padding(if (layout.isPad) 18.dp else 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 MemberAvatar(
                                     name = member.name,
                                     index = index,
+                                    sizeDp = layout.memberListAvatarDp,
                                     avatarKey = member.avatarKey,
                                 )
                                 Spacer(Modifier.padding(6.dp))
@@ -282,6 +286,7 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val layout = rememberMenuLayout()
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     val form = state
@@ -318,102 +323,65 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
+        // 平板优先铺满宽度；手机仍限制最大内容宽。
+        PageFrame(Modifier.padding(padding), fillWidth = layout.isPad) {
             if (!form.ready) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else if (form.missing) {
-                Text(stringResource(R.string.family_missing), modifier = Modifier.padding(24.dp))
+                Text(stringResource(R.string.family_missing), Modifier.padding(24.dp))
+            } else if (layout.editorSplit) {
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .imePadding()
+                        .padding(horizontal = layout.pagePadding, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
+                    Column(
+                        Modifier
+                            .weight(1.15f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        MemberAvatarPickerHeader(form = form, layout = layout)
+                        MemberAvatarRoleGroups(
+                            selectedKey = form.avatarKey,
+                            layout = layout,
+                            onSelect = viewModel::updateAvatarKey,
+                        )
+                    }
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        MemberProfileFields(
+                            form = form,
+                            viewModel = viewModel,
+                            onConfirmDelete = { confirmDelete = true },
+                        )
+                    }
+                }
             } else {
                 Column(
                     Modifier
                         .verticalScroll(rememberScrollState())
                         .imePadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = layout.pagePadding, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        MemberAvatar(
-                            name = form.name.ifBlank { stringResource(R.string.family_avatar_selected) },
-                            index = 0,
-                            sizeDp = 72,
-                            avatarKey = form.avatarKey,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                stringResource(R.string.family_avatar),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                stringResource(R.string.family_avatar_help),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    MemberAvatarCatalog.grouped.forEach { (role, options) ->
-                        SectionTitle(role.label)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            options.forEach { option ->
-                                AvatarChoice(
-                                    option = option,
-                                    selected = MemberAvatarCatalog.normalize(form.avatarKey) == option.key,
-                                    onClick = { viewModel.updateAvatarKey(option.key) },
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = form.name,
-                        onValueChange = viewModel::updateName,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.family_name)) },
-                        isError = form.nameError,
-                        supportingText = if (form.nameError) {
-                            { Text(stringResource(R.string.family_name_error)) }
-                        } else {
-                            null
-                        },
+                    MemberAvatarPickerHeader(form = form, layout = layout)
+                    MemberAvatarRoleGroups(
+                        selectedKey = form.avatarKey,
+                        layout = layout,
+                        onSelect = viewModel::updateAvatarKey,
                     )
-                    OutlinedTextField(
-                        value = form.tastes,
-                        onValueChange = viewModel::updateTastes,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.family_tastes)) },
-                        placeholder = { Text(stringResource(R.string.family_tastes_hint)) },
+                    MemberProfileFields(
+                        form = form,
+                        viewModel = viewModel,
+                        onConfirmDelete = { confirmDelete = true },
                     )
-                    SectionTitle(stringResource(R.string.family_restrictions))
-                    Text(
-                        stringResource(R.string.family_restrictions_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DietaryCatalog.restrictionOptions().forEach { flag ->
-                            FilterChip(
-                                selected = flag in form.restrictions,
-                                onClick = { viewModel.toggleRestriction(flag) },
-                                label = { Text(flag) },
-                            )
-                        }
-                    }
-                    OutlinedTextField(
-                        value = form.note,
-                        onValueChange = viewModel::updateNote,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.family_note)) },
-                        placeholder = { Text(stringResource(R.string.family_note_hint)) },
-                        minLines = 2,
-                    )
-                    if (form.id != 0L) {
-                        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.family_delete)) }
-                    }
                 }
             }
         }
@@ -453,9 +421,119 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
 }
 
 @Composable
+private fun MemberAvatarPickerHeader(
+    form: MemberForm,
+    layout: com.jiating.caidan.ui.layout.MenuLayout,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        MemberAvatar(
+            name = form.name.ifBlank { stringResource(R.string.family_avatar_selected) },
+            index = 0,
+            sizeDp = layout.avatarPreviewDp,
+            avatarKey = form.avatarKey,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.family_avatar),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.family_avatar_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MemberAvatarRoleGroups(
+    selectedKey: String,
+    layout: com.jiating.caidan.ui.layout.MenuLayout,
+    onSelect: (String) -> Unit,
+) {
+    val selected = MemberAvatarCatalog.normalize(selectedKey)
+    val choiceGap = if (layout.isPad) 14.dp else 10.dp
+    MemberAvatarCatalog.grouped.forEach { (role, options) ->
+        SectionTitle(role.label)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(choiceGap),
+            verticalArrangement = Arrangement.spacedBy(choiceGap),
+        ) {
+            options.forEach { option ->
+                AvatarChoice(
+                    option = option,
+                    selected = selected == option.key,
+                    sizeDp = layout.avatarChoiceDp,
+                    onClick = { onSelect(option.key) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemberProfileFields(
+    form: MemberForm,
+    viewModel: MemberEditorViewModel,
+    onConfirmDelete: () -> Unit,
+) {
+    OutlinedTextField(
+        value = form.name,
+        onValueChange = viewModel::updateName,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.family_name)) },
+        isError = form.nameError,
+        supportingText = if (form.nameError) {
+            { Text(stringResource(R.string.family_name_error)) }
+        } else {
+            null
+        },
+    )
+    OutlinedTextField(
+        value = form.tastes,
+        onValueChange = viewModel::updateTastes,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.family_tastes)) },
+        placeholder = { Text(stringResource(R.string.family_tastes_hint)) },
+    )
+    SectionTitle(stringResource(R.string.family_restrictions))
+    Text(
+        stringResource(R.string.family_restrictions_help),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DietaryCatalog.restrictionOptions().forEach { flag ->
+            FilterChip(
+                selected = flag in form.restrictions,
+                onClick = { viewModel.toggleRestriction(flag) },
+                label = { Text(flag) },
+            )
+        }
+    }
+    OutlinedTextField(
+        value = form.note,
+        onValueChange = viewModel::updateNote,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.family_note)) },
+        placeholder = { Text(stringResource(R.string.family_note_hint)) },
+        minLines = 2,
+    )
+    if (form.id != 0L) {
+        TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.family_delete)) }
+    }
+}
+
+@Composable
 private fun AvatarChoice(
     option: MemberAvatarOption,
     selected: Boolean,
+    sizeDp: Int,
     onClick: () -> Unit,
 ) {
     val description = stringResource(
@@ -463,9 +541,10 @@ private fun AvatarChoice(
         option.role.label,
         option.styleLabel,
     )
+    val inner = (sizeDp - 8).coerceAtLeast(40)
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(sizeDp.dp)
             .semantics { contentDescription = description }
             .then(
                 if (selected) {
@@ -480,7 +559,7 @@ private fun AvatarChoice(
         MemberAvatar(
             name = option.styleLabel,
             index = 0,
-            sizeDp = 56,
+            sizeDp = inner,
             avatarKey = option.key,
             selected = selected,
         )
