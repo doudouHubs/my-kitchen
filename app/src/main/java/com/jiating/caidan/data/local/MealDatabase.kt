@@ -13,16 +13,18 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         IngredientEntity::class,
         MealEntryEntity::class,
         MemberEntity::class,
+        MemberCanCookEntity::class,
         FridgeItemEntity::class,
         SettingsEntity::class,
     ],
-    version = 9,
+    version = 11,
     exportSchema = false,
 )
 abstract class MealDatabase : RoomDatabase() {
     abstract fun dishDao(): DishDao
     abstract fun mealDao(): MealDao
     abstract fun memberDao(): MemberDao
+    abstract fun memberCanCookDao(): MemberCanCookDao
     abstract fun fridgeDao(): FridgeDao
     abstract fun settingsDao(): SettingsDao
 
@@ -132,6 +134,45 @@ abstract class MealDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS member_can_cook (
+                        memberId INTEGER NOT NULL,
+                        dishId INTEGER NOT NULL,
+                        PRIMARY KEY(memberId, dishId),
+                        FOREIGN KEY(memberId) REFERENCES members(id) ON DELETE CASCADE,
+                        FOREIGN KEY(dishId) REFERENCES dishes(id) ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_member_can_cook_dishId ON member_can_cook(dishId)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_member_can_cook_memberId ON member_can_cook(memberId)",
+                )
+                // 旧全局「已掌握/会做」展开为：每位家人都会做该菜
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO member_can_cook (memberId, dishId)
+                    SELECT m.id, d.id FROM members AS m
+                    CROSS JOIN dishes AS d
+                    WHERE d.status IN ('已掌握', '会做')
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE members ADD COLUMN avatarKey TEXT NOT NULL DEFAULT ''",
+                )
+            }
+        }
+
         @Volatile
         private var instance: MealDatabase? = null
 
@@ -150,6 +191,8 @@ abstract class MealDatabase : RoomDatabase() {
                     MIGRATION_6_7,
                     MIGRATION_7_8,
                     MIGRATION_8_9,
+                    MIGRATION_9_10,
+                    MIGRATION_10_11,
                 ).build().also { instance = it }
             }
         }

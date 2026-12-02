@@ -39,9 +39,9 @@ object MealNotifications {
         )
     }
 
-    fun formatDishLabel(dish: Dish): String =
-        if (dish.isMastered()) {
-            "${dish.name}（已掌握）"
+    fun formatDishLabel(dish: Dish, canCookDishIds: Set<Long>): String =
+        if (dish.id in canCookDishIds) {
+            "${dish.name}（会做）"
         } else {
             dish.name
         }
@@ -50,9 +50,10 @@ object MealNotifications {
         context: Context,
         slot: ReminderSlot,
         dishes: List<Dish>,
+        canCookDishIds: Set<Long> = emptySet(),
     ) {
         ensureChannels(context)
-        val hasCanCook = dishes.any { it.isCanCook() }
+        val hasCanCook = dishes.any { it.id in canCookDishIds }
         val title = when (slot) {
             ReminderSlot.BREAKFAST -> context.getString(R.string.notify_breakfast_title)
             ReminderSlot.LUNCH -> context.getString(R.string.notify_lunch_title)
@@ -65,7 +66,7 @@ object MealNotifications {
         } else {
             context.getString(
                 R.string.notify_meal_body,
-                dishes.joinToString("、", transform = ::formatDishLabel),
+                dishes.joinToString("、") { formatDishLabel(it, canCookDishIds) },
             )
         }
         val launch = PendingIntent.getActivity(

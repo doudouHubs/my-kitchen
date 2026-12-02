@@ -71,12 +71,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jiating.caidan.R
 import com.jiating.caidan.domain.DietaryCatalog
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.DishTaxonomy
+import com.jiating.caidan.domain.Member
 import com.jiating.caidan.domain.conflictsFor
 import com.jiating.caidan.domain.filterDishes
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
+import com.jiating.caidan.ui.common.MemberAvatar
 import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.SectionTitle
@@ -98,6 +99,7 @@ fun DishListScreen(
     val viewModel = mealViewModel { DishListViewModel(it.repository) }
     val dishes by viewModel.dishes.collectAsStateWithLifecycle()
     val members by viewModel.members.collectAsStateWithLifecycle()
+    val canCookByDish by viewModel.canCookByDish.collectAsStateWithLifecycle()
     val layout = rememberMenuLayout()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
@@ -149,6 +151,7 @@ fun DishListScreen(
                             list = list,
                             filtered = filtered,
                             members = members,
+                            canCookByDish = canCookByDish,
                             query = query,
                             onQuery = { query = it },
                             category = category,
@@ -157,7 +160,7 @@ fun DishListScreen(
                             pagePadding = layout.pagePadding,
                             onOpenDish = { id -> selectedId = id },
                             onCreate = { selectedId = 0L },
-                            onToggleStatus = viewModel::toggleStatus,
+                            onToggleMemberCanCook = viewModel::toggleMemberCanCook,
                         )
                         androidx.compose.material3.VerticalDivider()
                         Box(Modifier.weight(0.6f).fillMaxHeight()) {
@@ -247,8 +250,11 @@ fun DishListScreen(
                             DishCard(
                                 dish = dish,
                                 members = members,
+                                canCookMemberIds = canCookByDish[dish.id].orEmpty(),
                                 onClick = { onOpenDish(dish.id) },
-                                onToggleStatus = { viewModel.toggleStatus(dish.id) },
+                                onToggleMemberCanCook = { memberId ->
+                                    viewModel.toggleMemberCanCook(memberId, dish.id)
+                                },
                             )
                         }
                     }
@@ -264,6 +270,7 @@ private fun DishListColumn(
     list: List<Dish>,
     filtered: List<Dish>,
     members: List<com.jiating.caidan.domain.Member>,
+    canCookByDish: Map<Long, Set<Long>>,
     query: String,
     onQuery: (String) -> Unit,
     category: String?,
@@ -272,7 +279,7 @@ private fun DishListColumn(
     pagePadding: Dp,
     onOpenDish: (Long) -> Unit,
     onCreate: () -> Unit,
-    onToggleStatus: (Long) -> Unit,
+    onToggleMemberCanCook: (Long, Long) -> Unit,
 ) {
     LazyColumn(
         modifier = modifier,
@@ -315,9 +322,10 @@ private fun DishListColumn(
             DishCard(
                 dish = dish,
                 members = members,
+                canCookMemberIds = canCookByDish[dish.id].orEmpty(),
                 selected = dish.id == selectedId,
                 onClick = { onOpenDish(dish.id) },
-                onToggleStatus = { onToggleStatus(dish.id) },
+                onToggleMemberCanCook = { memberId -> onToggleMemberCanCook(memberId, dish.id) },
             )
         }
     }
@@ -327,9 +335,10 @@ private fun DishListColumn(
 private fun DishCard(
     dish: Dish,
     members: List<com.jiating.caidan.domain.Member>,
+    canCookMemberIds: Set<Long>,
     selected: Boolean = false,
     onClick: () -> Unit,
-    onToggleStatus: () -> Unit,
+    onToggleMemberCanCook: (Long) -> Unit,
 ) {
     val conflicts = conflictsFor(dish, members)
     WarmCard(
@@ -366,9 +375,10 @@ private fun DishCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                DishStatusToggleChip(
-                    status = dish.normalizedStatus(),
-                    onToggle = onToggleStatus,
+                CanCookStatusBubbles(
+                    members = members,
+                    canCookMemberIds = canCookMemberIds,
+                    onToggle = onToggleMemberCanCook,
                 )
                 if (dish.ingredients.isNotEmpty()) {
                     Text(
@@ -401,24 +411,35 @@ private fun DishCard(
 }
 
 @Composable
-private fun DishStatusToggleChip(
-    status: String,
-    onToggle: () -> Unit,
+private fun CanCookStatusBubbles(
+    members: List<Member>,
+    canCookMemberIds: Set<Long>,
+    onToggle: (Long) -> Unit,
 ) {
-    val mastered = DishMastery.isMastered(status)
-    FilterChip(
-        selected = mastered,
-        onClick = onToggle,
-        label = {
-            Text(
-                if (mastered) {
-                    stringResource(R.string.dish_status_mastered)
-                } else {
-                    stringResource(R.string.dish_status_not_mastered)
-                },
+    if (members.isEmpty()) {
+        Text(
+            stringResource(R.string.dish_can_cook_empty_members),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        members.forEachIndexed { index, member ->
+            val selected = member.id in canCookMemberIds
+            MemberAvatar(
+                name = member.name,
+                index = index,
+                sizeDp = 36,
+                avatarKey = member.avatarKey,
+                selected = selected,
+                onClick = { onToggle(member.id) },
             )
-        },
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -474,7 +495,7 @@ fun DishEditorScreen(
             } else if (editing) {
                 DishForm(editor, viewModel, onDelete = { confirmDelete = true })
             } else {
-                DishReadonlyView(editor)
+                DishReadonlyView(editor, viewModel)
             }
         }
     }
@@ -566,7 +587,9 @@ fun DishEditorScreen(
 }
 
 @Composable
-private fun DishReadonlyView(state: DishEditorState) {
+private fun DishReadonlyView(state: DishEditorState, viewModel: DishEditorViewModel) {
+    val members by viewModel.members.collectAsStateWithLifecycle()
+    val canCook by viewModel.canCookMemberIds.collectAsStateWithLifecycle()
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
@@ -588,6 +611,12 @@ private fun DishReadonlyView(state: DishEditorState) {
         Text(stringResource(R.string.dish_readonly_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(state.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         Text("${state.category} · ${stringResource(R.string.dish_minutes_value, state.minutes)} · ${stringResource(R.string.dish_servings_value, state.servings)}")
+        SectionTitle(stringResource(R.string.dish_status))
+        CanCookStatusBubbles(
+            members = members,
+            canCookMemberIds = canCook,
+            onToggle = viewModel::toggleMemberCanCook,
+        )
         if (state.tags.isNotEmpty()) {
             Text(state.tags.joinToString("  "), color = MaterialTheme.colorScheme.secondary)
         }
@@ -647,9 +676,12 @@ private fun DishForm(state: DishEditorState, viewModel: DishEditorViewModel, onD
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        DishStatusToggleChip(
-            status = state.status,
-            onToggle = viewModel::toggleStatusNow,
+        val formMembers by viewModel.members.collectAsStateWithLifecycle()
+        val formCanCook by viewModel.canCookMemberIds.collectAsStateWithLifecycle()
+        CanCookStatusBubbles(
+            members = formMembers,
+            canCookMemberIds = formCanCook,
+            onToggle = viewModel::toggleMemberCanCook,
         )
         SectionTitle(stringResource(R.string.dish_category))
         FlowChips {

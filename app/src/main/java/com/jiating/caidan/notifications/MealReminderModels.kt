@@ -26,7 +26,7 @@ enum class ReminderSlot(
 /**
  * 推送选菜：
  * 1) 只从菜谱库挑，且冰箱主要食材匹配（优先全齐，再放宽到约 2/3）；
- * 2) 同匹配分下优先「已掌握」；
+ * 2) 同匹配分下优先「任意家人会做」的菜；
  * 3) 排除昨天同餐次已安排的菜；
  * 4) 再优先排除近期安排过的；
  * 5) 绝不推荐菜谱库以外的菜。
@@ -37,6 +37,7 @@ object MealReminderPicker {
         fridgeNames: Set<String>,
         yesterdayDishIds: Set<Long>,
         recentDishIds: Set<Long>,
+        canCookDishIds: Set<Long> = emptySet(),
         limit: Int = 3,
     ): List<Dish> {
         if (libraryDishes.isEmpty()) return emptyList()
@@ -45,7 +46,7 @@ object MealReminderPicker {
         val mainMatch = FridgeDishMatcher.rank(libraryDishes, fridgeNames, minScore = 0.67)
 
         fun prioritizeCanCook(pool: List<Dish>): List<Dish> =
-            pool.sortedByDescending { it.isCanCook() }
+            pool.sortedByDescending { it.id in canCookDishIds }
 
         fun select(pool: List<Dish>): List<Dish> {
             val ranked = prioritizeCanCook(pool)

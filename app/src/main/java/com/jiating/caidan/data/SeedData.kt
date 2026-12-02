@@ -8,6 +8,7 @@ import com.jiating.caidan.data.local.MealEntryEntity
 import com.jiating.caidan.data.local.MemberEntity
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.data.local.MemberCanCookEntity
 import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.ThemeMode
@@ -32,14 +33,13 @@ internal suspend fun MealDatabase.insertSeed(
         )
         val ids = linkedMapOf<String, Long>()
 
-        // HowToCook 已按下饭分数排好序；前几道常见下饭菜标成「已掌握」方便示例菜单。
-        val masteredNames = setOf(
+        // HowToCook 已按下饭分数排好序；前几道常见下饭菜稍后记成「家人会做」。
+        val canCookNames = setOf(
             "简易红烧肉", "红烧肉", "鱼香茄子", "西红柿炒鸡蛋", "回锅肉",
             "鱼香肉丝", "宫保鸡丁", "麻婆豆腐", "红烧茄子", "糖醋排骨", "可乐鸡翅",
         )
         howToCookDishes.forEach { dish ->
-            val status = if (dish.name in masteredNames) DishMastery.MASTERED else dish.status
-            val toSave = dish.copy(status = status)
+            val toSave = dish.copy(status = if (dish.name in canCookNames) DishMastery.MASTERED else "")
             val dishId = dishDao().insert(toSave.toEntity())
             dishDao().insertIngredients(
                 toSave.ingredients.mapIndexed { index, ingredient ->
@@ -82,6 +82,7 @@ internal suspend fun MealDatabase.insertSeed(
                 tastes = "喜欢清淡、少油，汤要趁热喝",
                 restrictions = listOf("辣", "海鲜").pack(),
                 note = "虾和蟹会过敏，辣的只能看不能吃",
+                avatarKey = "mother_1",
                 sortOrder = 0,
             ),
             MemberEntity(
@@ -89,6 +90,7 @@ internal suspend fun MealDatabase.insertSeed(
                 tastes = "爱吃辣，肉菜可以多一点",
                 restrictions = emptyList<String>().pack(),
                 note = "能吃辣，别做得太咸",
+                avatarKey = "father_1",
                 sortOrder = 1,
             ),
             MemberEntity(
@@ -96,10 +98,19 @@ internal suspend fun MealDatabase.insertSeed(
                 tastes = "偏好甜口，香菜一律不要",
                 restrictions = listOf("坚果", "香菜").pack(),
                 note = "花生过敏。宫保鸡丁可以改成黄瓜丁",
+                avatarKey = "son_1",
                 sortOrder = 2,
             ),
         )
-        members.forEach { memberDao().insert(it) }
+        val memberIds = members.map { memberDao().insert(it) }
+        val canCookDishIds = canCookNames.mapNotNull { ids[it] }.distinct()
+        if (memberIds.isNotEmpty() && canCookDishIds.isNotEmpty()) {
+            memberCanCookDao().insertAll(
+                memberIds.flatMap { memberId ->
+                    canCookDishIds.map { dishId -> MemberCanCookEntity(memberId, dishId) }
+                },
+            )
+        }
         val epoch = weekStart.toEpochDay()
         seedPlan.forEach { slot ->
             slot.dishes.forEach { dishName ->

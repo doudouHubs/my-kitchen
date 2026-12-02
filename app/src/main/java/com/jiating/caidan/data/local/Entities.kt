@@ -69,7 +69,37 @@ data class MemberEntity(
     val tastes: String,
     val restrictions: String,
     val note: String,
+    /** 预制卡通头像标识，对应 [com.jiating.caidan.domain.MemberAvatarCatalog]，如 father_2。 */
+    val avatarKey: String = "",
     val sortOrder: Int,
+)
+
+/**
+ * 家人会做某道菜的关系表：有行=会做，无行=不会做。
+ * 不存「不会做」记录。
+ */
+@Entity(
+    tableName = "member_can_cook",
+    primaryKeys = ["memberId", "dishId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = MemberEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["memberId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = DishEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["dishId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("dishId"), Index("memberId")],
+)
+data class MemberCanCookEntity(
+    val memberId: Long,
+    val dishId: Long,
 )
 
 @Entity(

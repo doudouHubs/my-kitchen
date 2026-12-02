@@ -39,14 +39,16 @@ class MealReminderWorker(
 
         val recentIds = recentDishIds(repository, today, slot.mealType, days = 3)
 
+        val canCookDishIds = repository.dishIdsAnyoneCanCook()
         val chosen = MealReminderPicker.chooseForSlot(
             libraryDishes = library,
             fridgeNames = fridgeNames,
             yesterdayDishIds = yesterdayIds,
             recentDishIds = recentIds,
+            canCookDishIds = canCookDishIds,
             limit = 3,
         )
-        MealNotifications.showMealReminder(applicationContext, slot, chosen)
+        MealNotifications.showMealReminder(applicationContext, slot, chosen, canCookDishIds)
         MealReminderScheduler.scheduleNext(applicationContext, slot, settings)
         return Result.success()
     }

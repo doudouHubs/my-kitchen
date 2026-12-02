@@ -4,14 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.DishTaxonomy
 import com.jiating.caidan.domain.Ingredient
+import com.jiating.caidan.domain.Member
+import com.jiating.caidan.domain.MemberCanCook
 import com.jiating.caidan.domain.Quantities
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,10 +24,17 @@ class DishListViewModel(
     val dishes = repository.observeDishes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val members = repository.observeMembers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun toggleStatus(dishId: Long) {
-        if (dishId == 0L) return
+    /** dishId -> 会做该菜的家人 id 集合 */
+    val canCookByDish = repository.observeMemberCanCook()
+        .map { rows ->
+            rows.groupBy { it.dishId }.mapValues { (_, list) -> list.map { it.memberId }.toSet() }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun toggleMemberCanCook(memberId: Long, dishId: Long) {
+        if (memberId == 0L || dishId == 0L) return
         viewModelScope.launch {
-            runCatching { repository.toggleDishStatus(dishId) }
+            runCatching { repository.toggleMemberCanCook(memberId, dishId) }
         }
     }
 }
@@ -50,7 +59,6 @@ data class DishEditorState(
     val tags: List<String> = emptyList(),
     val note: String = "",
     val steps: String = "",
-    val status: String = DishMastery.NOT_MASTERED,
     val ingredients: List<IngredientForm> = emptyList(),
     val baseline: String = "",
 ) {
@@ -64,7 +72,6 @@ data class DishEditorState(
         tags.joinToString(","),
         note.trim(),
         steps.trim(),
-        DishMastery.normalize(status),
         ingredients.joinToString(";") { "${it.name.trim()}|${it.amount.trim()}|${it.unit}" },
     ).joinToString("#")
 }
@@ -84,6 +91,13 @@ class DishEditorViewModel(
     private val _events = MutableSharedFlow<EditorEvent>(extraBufferCapacity = 1)
     val events = _events.asSharedFlow()
     private var nextKey = 1L
+
+    val members = repository.observeMembers()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val canCookMemberIds = repository.observeMemberCanCook()
+        .map { rows -> rows.filter { it.dishId == dishId }.map { it.memberId }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     init {
         viewModelScope.launch {
@@ -124,28 +138,11 @@ class DishEditorViewModel(
         state.copy(tags = tags)
     }
 
-    /** 详情页一键切换：已有菜立刻写 Room；新建菜只改本地，等保存一并入库。 */
-    fun toggleStatusNow() {
-        val current = _state.value
-        if (!current.ready || current.missing) return
-        val previous = current.status
-        val previousBaseline = current.baseline
-        val next = DishMastery.toggle(previous)
-        if (current.id == 0L) {
-            _state.update { it.copy(status = next) }
-            return
-        }
-        _state.update {
-            val withNext = it.copy(status = next)
-            withNext.copy(baseline = withNext.snapshot())
-        }
+    fun toggleMemberCanCook(memberId: Long) {
+        val id = _state.value.id
+        if (id == 0L || memberId == 0L) return
         viewModelScope.launch {
-            runCatching { repository.updateDishStatus(current.id, next) }
-                .onFailure {
-                    _state.update { state ->
-                        state.copy(status = previous, baseline = previousBaseline)
-                    }
-                }
+            runCatching { repository.toggleMemberCanCook(memberId, id) }
         }
     }
 
@@ -180,7 +177,6 @@ class DishEditorViewModel(
                 tags = current.tags,
                 servings = current.servings,
                 note = current.note.trim(),
-                status = DishMastery.normalize(current.status),
                 ingredients = ingredients.mapNotNull { row ->
                     val ingredientName = row.name.trim()
                     if (ingredientName.isEmpty()) return@mapNotNull null
@@ -230,7 +226,6 @@ class DishEditorViewModel(
             tags = tags,
             note = note,
             steps = steps,
-            status = DishMastery.normalize(status),
             ingredients = rows.ifEmpty { listOf(blankIngredient()) },
         )
     }

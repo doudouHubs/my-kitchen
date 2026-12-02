@@ -39,9 +39,6 @@ interface DishDao {
     @Update
     suspend fun update(dish: DishEntity)
 
-    @Query("UPDATE dishes SET status = :status WHERE id = :id")
-    suspend fun updateStatus(id: Long, status: String)
-
     @Query("DELETE FROM ingredients WHERE dishId = :dishId")
     suspend fun deleteIngredients(dishId: Long)
 
@@ -107,6 +104,35 @@ interface MemberDao {
 
     @Query("DELETE FROM members WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface MemberCanCookDao {
+    @Query("SELECT * FROM member_can_cook")
+    fun observeAll(): Flow<List<MemberCanCookEntity>>
+
+    @Query("SELECT dishId FROM member_can_cook")
+    suspend fun allDishIds(): List<Long>
+
+    @Query("SELECT memberId FROM member_can_cook WHERE dishId = :dishId")
+    suspend fun memberIdsForDish(dishId: Long): List<Long>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM member_can_cook
+        WHERE memberId = :memberId AND dishId = :dishId
+        """,
+    )
+    suspend fun exists(memberId: Long, dishId: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(row: MemberCanCookEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(rows: List<MemberCanCookEntity>)
+
+    @Query("DELETE FROM member_can_cook WHERE memberId = :memberId AND dishId = :dishId")
+    suspend fun delete(memberId: Long, dishId: Long)
 }
 
 @Dao

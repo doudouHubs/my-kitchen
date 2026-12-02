@@ -115,7 +115,7 @@ class MealPlanningTest {
     }
 
     private fun member(id: Long, name: String, restrictions: List<String>) =
-        Member(id, name, tastes = "", restrictions = restrictions, note = "")
+        Member(id, name, tastes = "", restrictions = restrictions, note = "", avatarKey = "mother_1")
 
     private fun dish(name: String, tags: List<String>, ingredients: List<String>) = Dish(
         id = 1,

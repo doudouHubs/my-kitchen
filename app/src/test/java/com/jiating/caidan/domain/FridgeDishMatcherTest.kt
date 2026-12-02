@@ -13,7 +13,6 @@ class FridgeDishMatcherTest {
         val dish = dish(
             id = 1,
             name = "番茄炒蛋",
-            status = DishMastery.MASTERED,
             "鸡蛋", "番茄", "盐", "食用油",
         )
         val match = FridgeDishMatcher.score(dish, setOf("鸡蛋", "番茄", "小葱"))
@@ -22,24 +21,26 @@ class FridgeDishMatcherTest {
     }
 
     @Test
-    fun preferMasteredMarkInNotificationLabel() {
-        val can = dish(1, "蒜蓉西兰花", DishMastery.MASTERED, "西兰花", "蒜")
-        val notYet = dish(2, "糖醋排骨", DishMastery.NOT_MASTERED, "排骨", "香醋")
-        assertEquals("蒜蓉西兰花（已掌握）", MealNotifications.formatDishLabel(can))
-        assertEquals("糖醋排骨", MealNotifications.formatDishLabel(notYet))
+    fun preferCanCookMarkInNotificationLabel() {
+        val can = dish(1, "蒜蓉西兰花", "西兰花", "蒜")
+        val notYet = dish(2, "糖醋排骨", "排骨", "香醋")
+        val canCook = setOf(1L)
+        assertEquals("蒜蓉西兰花（会做）", MealNotifications.formatDishLabel(can, canCook))
+        assertEquals("糖醋排骨", MealNotifications.formatDishLabel(notYet, canCook))
     }
 
     @Test
     fun pickerUsesFridgeMatchAndSkipsYesterday() {
-        val tomatoEgg = dish(1, "番茄炒蛋", DishMastery.MASTERED, "鸡蛋", "番茄")
-        val cucumber = dish(2, "凉拌黄瓜", DishMastery.NOT_MASTERED, "黄瓜", "蒜")
-        val rice = dish(3, "米饭", DishMastery.MASTERED, "大米")
+        val tomatoEgg = dish(1, "番茄炒蛋", "鸡蛋", "番茄")
+        val cucumber = dish(2, "凉拌黄瓜", "黄瓜", "蒜")
+        val rice = dish(3, "米饭", "大米")
         val fridge = setOf("鸡蛋", "番茄", "黄瓜", "蒜", "大米")
         val chosen = MealReminderPicker.chooseForSlot(
             libraryDishes = listOf(tomatoEgg, cucumber, rice),
             fridgeNames = fridge,
             yesterdayDishIds = setOf(1L),
             recentDishIds = emptySet(),
+            canCookDishIds = setOf(1L, 3L),
             limit = 2,
         )
         assertFalse(chosen.any { it.id == 1L })
@@ -48,25 +49,25 @@ class FridgeDishMatcherTest {
     }
 
     @Test
-    fun pickerPrefersMasteredWhenFridgeMatchEqual() {
-        val notYet = dish(1, "凉拌黄瓜", DishMastery.NOT_MASTERED, "黄瓜", "蒜")
-        val mastered = dish(2, "蒜蓉黄瓜", DishMastery.MASTERED, "黄瓜", "蒜")
+    fun pickerPrefersAnyoneCanCookWhenFridgeMatchEqual() {
+        val notYet = dish(1, "凉拌黄瓜", "黄瓜", "蒜")
+        val canCook = dish(2, "蒜蓉黄瓜", "黄瓜", "蒜")
         val fridge = setOf("黄瓜", "蒜")
         val chosen = MealReminderPicker.chooseForSlot(
-            libraryDishes = listOf(notYet, mastered),
+            libraryDishes = listOf(notYet, canCook),
             fridgeNames = fridge,
             yesterdayDishIds = emptySet(),
             recentDishIds = emptySet(),
+            canCookDishIds = setOf(2L),
             limit = 1,
         )
         assertEquals(listOf(2L), chosen.map { it.id })
     }
 
     @Test
-    fun statusToggleAndLegacyAliases() {
-        assertEquals(DishMastery.NOT_MASTERED, DishMastery.toggle(DishMastery.MASTERED))
-        assertEquals(DishMastery.MASTERED, DishMastery.toggle(DishMastery.NOT_MASTERED))
+    fun masteryNormalizeLegacyAliases() {
         assertEquals(DishMastery.MASTERED, DishMastery.normalize("会做"))
+        assertEquals(DishMastery.MASTERED, DishMastery.normalize("已掌握"))
         assertEquals(DishMastery.NOT_MASTERED, DishMastery.normalize("想学"))
         assertEquals(DishMastery.NOT_MASTERED, DishMastery.normalize("不会做"))
     }
@@ -74,7 +75,6 @@ class FridgeDishMatcherTest {
     private fun dish(
         id: Long,
         name: String,
-        status: String,
         vararg ingredients: String,
     ) = Dish(
         id = id,
@@ -86,6 +86,5 @@ class FridgeDishMatcherTest {
         servings = 2,
         note = "",
         ingredients = ingredients.map { Ingredient(0, it, 1.0, "个") },
-        status = status,
     )
 }

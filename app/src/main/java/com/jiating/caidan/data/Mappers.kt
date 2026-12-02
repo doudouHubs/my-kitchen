@@ -35,7 +35,7 @@ internal fun DishWithIngredients.toDomain(): Dish {
         servings = dish.servings,
         note = dish.note,
         ingredients = ingredients.sortedBy { it.sortOrder }.map { it.toDomain() },
-        status = com.jiating.caidan.domain.DishMastery.normalize(dish.status),
+        status = dish.status,
         imageUrl = dish.imageUrl,
         videoUrl = dish.videoUrl,
     )
@@ -60,11 +60,14 @@ internal fun Dish.toEntity(): DishEntity {
         tags = tags.pack(),
         servings = servings.coerceAtLeast(1),
         note = note,
-        status = com.jiating.caidan.domain.DishMastery.normalize(status),
+        status = status,
         imageUrl = imageUrl,
         videoUrl = videoUrl,
     )
 }
+
+internal fun com.jiating.caidan.data.local.MemberCanCookEntity.toDomain() =
+    com.jiating.caidan.domain.MemberCanCook(memberId = memberId, dishId = dishId)
 
 internal fun Ingredient.toEntity(dishId: Long, sortOrder: Int): IngredientEntity {
     return IngredientEntity(
@@ -95,6 +98,7 @@ internal fun MemberEntity.toDomain(): Member {
         tastes = tastes,
         restrictions = restrictions.unpack(),
         note = note,
+        avatarKey = com.jiating.caidan.domain.MemberAvatarCatalog.normalize(avatarKey),
     )
 }
 
@@ -105,6 +109,7 @@ internal fun Member.toEntity(sortOrder: Int): MemberEntity {
         tastes = tastes.trim(),
         restrictions = restrictions.pack(),
         note = note.trim(),
+        avatarKey = com.jiating.caidan.domain.MemberAvatarCatalog.normalize(avatarKey),
         sortOrder = sortOrder,
     )
 }

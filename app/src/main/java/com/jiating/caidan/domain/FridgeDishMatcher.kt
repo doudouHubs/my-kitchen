@@ -61,7 +61,6 @@ object FridgeDishMatcher {
             .sortedWith(
                 compareByDescending<DishFridgeMatch> { it.score }
                     .thenByDescending { it.matchedMain }
-                    .thenByDescending { it.dish.isCanCook() }
                     .thenBy { it.dish.name },
             )
 }

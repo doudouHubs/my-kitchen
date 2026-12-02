@@ -156,8 +156,6 @@
     <string name="dish_discard_confirm">丢掉</string>
     <string name="dish_library_conflict">忌口：%1$s</string>
     <string name="dish_search_empty">没有找到和「%1$s」相关的菜</string>
-    <string name="dish_status">掌握状态</string>
-    <string name="dish_status_help">点一下在「已掌握」和「未掌握」之间切换，立刻保存。推送会优先推荐已掌握的菜。与家人无关。</string>
     <string name="dish_status_mastered">已掌握</string>
     <string name="dish_status_not_mastered">未掌握</string>
     <string name="dish_status_can_cook">已掌握</string>
@@ -184,6 +182,14 @@
     <string name="family_delete_body">删除后，排菜单时不再检查这位的忌口。</string>
     <string name="family_taste_empty">还没写口味</string>
     <string name="family_no_restriction">没有忌口</string>
+    <string name="family_avatar">卡通头像</string>
+    <string name="family_avatar_help">按家人角色挑选造型：服饰、发型、配饰会区分爸爸、妈妈、爷爷、奶奶、儿子、女儿等。</string>
+    <string name="family_avatar_selected">已选头像</string>
+    <string name="cd_select_avatar">选择%1$s头像：%2$s</string>
+    <string name="dish_status">谁会做</string>
+    <string name="dish_status_help">点家人头像切换「会做」；有描边表示会做。推送会优先推荐任意家人会做的菜。</string>
+    <string name="dish_can_cook_empty_members">还没有家人，去「家人」页添加后再标记会做。</string>
+    <string name="cd_toggle_member_can_cook">切换%1$s是否会做这道菜</string>
 
     <string name="shopping_title">采购清单</string>
     <string name="shopping_help">相同食材已合并。改了菜单之后，可以重新生成。</string>

@@ -1,6 +1,9 @@
 package com.jiating.caidan.ui.common
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jiating.caidan.domain.MemberAvatarCatalog
 
 private val avatarColors = listOf(
     Color(0xFF9A3F1B),
@@ -137,21 +143,62 @@ fun Stepper(
 }
 
 @Composable
-fun MemberAvatar(name: String, index: Int, modifier: Modifier = Modifier) {
+fun MemberAvatar(
+    name: String,
+    index: Int,
+    modifier: Modifier = Modifier,
+    sizeDp: Int = 48,
+    avatarKey: String = "",
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val key = avatarKey.trim()
+    val useCartoon = key.isNotEmpty()
     val background = avatarColors[index % avatarColors.size]
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        Color.Transparent
+    }
+    val base = modifier
+        .size(sizeDp.dp)
+        .then(
+            if (selected) {
+                Modifier.border(2.dp, borderColor, CircleShape)
+            } else {
+                Modifier
+            },
+        )
+        .clip(CircleShape)
+        .then(
+            if (useCartoon) Modifier.background(Color(0xFFFFF7ED)) else Modifier.background(background),
+        )
     Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(background)
-            .clearAndSetSemantics { },
+        modifier = if (onClick != null) {
+            base.clickable(onClick = onClick)
+        } else {
+            base.clearAndSetSemantics { }
+        },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = name.take(1).ifBlank { "人" },
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-        )
+        if (useCartoon) {
+            Image(
+                painter = painterResource(memberAvatarDrawableRes(MemberAvatarCatalog.normalize(key))),
+                contentDescription = name.ifBlank { null },
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Text(
+                text = name.take(1).ifBlank { "人" },
+                color = Color.White,
+                style = if (sizeDp <= 28) {
+                    MaterialTheme.typography.labelMedium
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
+            )
+        }
     }
 }
 

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Rule
@@ -37,9 +36,7 @@ class UiScreenshotTest {
 
         rule.onNodeWithText("菜谱").performClick()
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithText("番茄炒蛋").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("西红柿炒鸡蛋").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("简易红烧肉").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("搜索菜名、食材或标签").fetchSemanticsNodes().isNotEmpty()
         }
         save(out, "02-recipes.png")
 

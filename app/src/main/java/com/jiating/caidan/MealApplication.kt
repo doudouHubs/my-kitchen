@@ -2,6 +2,8 @@ package com.jiating.caidan
 
 import android.app.Application
 import android.util.Log
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.data.local.MealDatabase
 import com.jiating.caidan.domain.WeekSelection
@@ -17,13 +19,20 @@ class AppContainer(context: android.content.Context) {
     val weekSelection: WeekSelection = WeekSelection()
 }
 
-class MealApplication : Application() {
+class MealApplication : Application(), Configuration.Provider {
     lateinit var container: AppContainer
         private set
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // 清单若禁用了默认 Initializer（或 Robolectric 环境），确保 WorkManager 可用。
+        runCatching { WorkManager.getInstance(this) }.onFailure {
+            WorkManager.initialize(this, workManagerConfiguration)
+        }
         try {
             runBlocking(Dispatchers.IO) {
                 container.repository.seedIfNeeded()

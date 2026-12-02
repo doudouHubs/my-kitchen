@@ -1,6 +1,7 @@
 package com.jiating.caidan.ui.family
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -58,6 +62,8 @@ import com.jiating.caidan.R
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.DietaryCatalog
 import com.jiating.caidan.domain.Member
+import com.jiating.caidan.domain.MemberAvatarCatalog
+import com.jiating.caidan.domain.MemberAvatarOption
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
 import com.jiating.caidan.ui.common.MemberAvatar
@@ -90,11 +96,18 @@ data class MemberForm(
     val tastes: String = "",
     val restrictions: List<String> = emptyList(),
     val note: String = "",
+    val avatarKey: String = MemberAvatarCatalog.DEFAULT_KEY,
     val baseline: String = "",
 ) {
     val dirty: Boolean get() = ready && !missing && snapshot() != baseline
 
-    fun snapshot(): String = listOf(name.trim(), tastes.trim(), restrictions.joinToString(","), note.trim()).joinToString("#")
+    fun snapshot(): String = listOf(
+        name.trim(),
+        tastes.trim(),
+        restrictions.joinToString(","),
+        note.trim(),
+        MemberAvatarCatalog.normalize(avatarKey),
+    ).joinToString("#")
 }
 
 class MemberEditorViewModel(
@@ -125,6 +138,9 @@ class MemberEditorViewModel(
     fun updateName(value: String) = _state.update { it.copy(name = value.take(20), nameError = false) }
     fun updateTastes(value: String) = _state.update { it.copy(tastes = value.take(80)) }
     fun updateNote(value: String) = _state.update { it.copy(note = value.take(200)) }
+    fun updateAvatarKey(value: String) = _state.update {
+        it.copy(avatarKey = MemberAvatarCatalog.normalize(value))
+    }
 
     fun toggleRestriction(flag: String) = _state.update { state ->
         val next = if (flag in state.restrictions) state.restrictions - flag else state.restrictions + flag
@@ -145,6 +161,7 @@ class MemberEditorViewModel(
                 tastes = current.tastes.trim(),
                 restrictions = current.restrictions,
                 note = current.note.trim(),
+                avatarKey = MemberAvatarCatalog.normalize(current.avatarKey),
             )
             val saved = runCatching { repository.saveMember(member) }.isSuccess
             _events.emit(if (saved) EditorEvent.Saved else EditorEvent.Failed)
@@ -166,6 +183,7 @@ class MemberEditorViewModel(
         tastes = tastes,
         restrictions = restrictions,
         note = note,
+        avatarKey = MemberAvatarCatalog.normalize(avatarKey),
     )
 }
 
@@ -218,7 +236,11 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
                     itemsIndexed(list, key = { _, member -> member.id }) { index, member ->
                         WarmCard(modifier = Modifier.clickable(role = Role.Button) { onOpenMember(member.id) }) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                MemberAvatar(member.name, index)
+                                MemberAvatar(
+                                    name = member.name,
+                                    index = index,
+                                    avatarKey = member.avatarKey,
+                                )
                                 Spacer(Modifier.padding(6.dp))
                                 Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(member.name, style = MaterialTheme.typography.titleLarge)
@@ -309,6 +331,43 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        MemberAvatar(
+                            name = form.name.ifBlank { stringResource(R.string.family_avatar_selected) },
+                            index = 0,
+                            sizeDp = 72,
+                            avatarKey = form.avatarKey,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                stringResource(R.string.family_avatar),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                stringResource(R.string.family_avatar_help),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    MemberAvatarCatalog.grouped.forEach { (role, options) ->
+                        SectionTitle(role.label)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            options.forEach { option ->
+                                AvatarChoice(
+                                    option = option,
+                                    selected = MemberAvatarCatalog.normalize(form.avatarKey) == option.key,
+                                    onClick = { viewModel.updateAvatarKey(option.key) },
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = form.name,
                         onValueChange = viewModel::updateName,
@@ -389,6 +448,41 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
             dismissButton = {
                 TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.action_cancel)) }
             },
+        )
+    }
+}
+
+@Composable
+private fun AvatarChoice(
+    option: MemberAvatarOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val description = stringResource(
+        R.string.cd_select_avatar,
+        option.role.label,
+        option.styleLabel,
+    )
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .semantics { contentDescription = description }
+            .then(
+                if (selected) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        MemberAvatar(
+            name = option.styleLabel,
+            index = 0,
+            sizeDp = 56,
+            avatarKey = option.key,
+            selected = selected,
         )
     }
 }

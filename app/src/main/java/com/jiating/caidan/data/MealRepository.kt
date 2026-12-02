@@ -5,10 +5,12 @@ import com.jiating.caidan.data.local.MealDatabase
 import com.jiating.caidan.data.local.MealEntryEntity
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.data.local.MemberCanCookEntity
 import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.MealEntry
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.Member
+import com.jiating.caidan.domain.MemberCanCook
 import com.jiating.caidan.domain.SaveFridgeResult
 import com.jiating.caidan.domain.ThemeMode
 import com.jiating.caidan.domain.WeekCalendar
@@ -101,19 +103,31 @@ class MealRepository(
         db.dishDao().delete(id)
     }
 
-    /** 一键切换全局「已掌握 / 未掌握」，立即写入 Room（与家人无关）。 */
-    suspend fun updateDishStatus(id: Long, status: String) {
-        if (id == 0L) return
-        db.dishDao().updateStatus(id, com.jiating.caidan.domain.DishMastery.normalize(status))
+    fun observeMemberCanCook(): Flow<List<MemberCanCook>> =
+        db.memberCanCookDao().observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    /** 任意家人会做的菜谱 id（推送优先用）。 */
+    suspend fun dishIdsAnyoneCanCook(): Set<Long> =
+        db.memberCanCookDao().allDishIds().toSet()
+
+    /**
+     * 切换某家人对某菜是否会做：有记录则删除，无记录则插入。
+     * @return 切换后是否为「会做」
+     */
+    suspend fun toggleMemberCanCook(memberId: Long, dishId: Long): Boolean {
+        if (memberId == 0L || dishId == 0L) return false
+        val exists = db.memberCanCookDao().exists(memberId, dishId) > 0
+        return if (exists) {
+            db.memberCanCookDao().delete(memberId, dishId)
+            false
+        } else {
+            db.memberCanCookDao().insert(MemberCanCookEntity(memberId, dishId))
+            true
+        }
     }
 
-    suspend fun toggleDishStatus(id: Long): String? {
-        if (id == 0L) return null
-        val current = getDish(id) ?: return null
-        val next = com.jiating.caidan.domain.DishMastery.toggle(current.status)
-        updateDishStatus(id, next)
-        return next
-    }
+    suspend fun memberCanCookDish(memberId: Long, dishId: Long): Boolean =
+        memberId != 0L && dishId != 0L && db.memberCanCookDao().exists(memberId, dishId) > 0
 
     suspend fun saveMember(member: Member): Long {
         return if (member.id == 0L) {

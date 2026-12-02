@@ -19,7 +19,7 @@ object HowToCookImporter {
 
     fun parseCatalog(jsonText: String): List<HowToCookRecipeJson> {
         val root = JSONObject(jsonText)
-        val array = root.getJSONArray("recipes")
+        val array = root.optJSONArray("recipes") ?: return emptyList()
         val out = ArrayList<HowToCookRecipeJson>(array.length())
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)

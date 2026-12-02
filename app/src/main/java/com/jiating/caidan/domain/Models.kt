@@ -23,9 +23,15 @@ data class Ingredient(
 )
 
 /**
- * 菜谱全局掌握状态（写在 dishes.status，与家人无关）。
- * 文案：已掌握 / 未掌握；兼容旧值「会做 / 不会做 / 想学」。
+ * 家人会做菜谱：只存在 [MemberCanCook] 关联（有记录=会做）。
+ * dishes.status 仅作旧数据迁移来源，业务以关联表为准。
  */
+data class MemberCanCook(
+    val memberId: Long,
+    val dishId: Long,
+)
+
+/** @deprecated 旧全局文案；迁移兼容用。 */
 object DishMastery {
     const val MASTERED = "已掌握"
     const val NOT_MASTERED = "未掌握"
@@ -34,25 +40,17 @@ object DishMastery {
         val value = raw.trim()
         return when (value) {
             MASTERED, "会做" -> MASTERED
-            NOT_MASTERED, "不会做", "想学", "已尝试" -> NOT_MASTERED
-            else -> if (value.isBlank()) NOT_MASTERED else NOT_MASTERED
+            else -> NOT_MASTERED
         }
     }
-
-    fun toggle(current: String): String =
-        if (isMastered(current)) NOT_MASTERED else MASTERED
 
     fun isMastered(status: String): Boolean = normalize(status) == MASTERED
 }
 
-/** 兼容旧调用名；新代码请用 [DishMastery]。 */
 object DishStatus {
-    const val CAN_COOK = DishMastery.MASTERED
-    const val CANNOT_COOK = DishMastery.NOT_MASTERED
-    const val WANT_TO_LEARN = DishMastery.NOT_MASTERED
-
-    fun normalize(raw: String): String = DishMastery.normalize(raw)
-    fun toggle(current: String): String = DishMastery.toggle(current)
+    const val CAN_COOK = "会做"
+    const val CANNOT_COOK = "不会做"
+    const val WANT_TO_LEARN = "不会做"
 }
 
 data class Dish(
@@ -65,20 +63,13 @@ data class Dish(
     val servings: Int,
     val note: String,
     val ingredients: List<Ingredient>,
-    /** 全局掌握状态：已掌握 / 未掌握。 */
-    val status: String = DishMastery.NOT_MASTERED,
+    /** 遗留字段，掌握关系请看 [MemberCanCook]。 */
+    val status: String = "",
     /** HowToCook 等来源的成品图外链（可空）。 */
     val imageUrl: String = "",
     /** HowToCook 附加内容中的视频外链（可空，多为 B 站）。 */
     val videoUrl: String = "",
-) {
-    fun normalizedStatus(): String = DishMastery.normalize(status)
-
-    fun isMastered(): Boolean = DishMastery.isMastered(status)
-
-    /** 推送/旧逻辑兼容。 */
-    fun isCanCook(): Boolean = isMastered()
-}
+)
 
 /** 冰箱库存条目（种子与自定义同一实体，本地 Room 存储）。 */
 data class FridgeItem(
@@ -119,6 +110,8 @@ data class Member(
     val tastes: String,
     val restrictions: List<String>,
     val note: String,
+    /** 选中的预制卡通头像标识，见 [MemberAvatarCatalog]。 */
+    val avatarKey: String = MemberAvatarCatalog.DEFAULT_KEY,
 )
 
 
