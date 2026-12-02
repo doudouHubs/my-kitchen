@@ -1,6 +1,5 @@
 package com.jiating.caidan.ui.common
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -157,18 +155,3 @@ fun MemberAvatar(name: String, index: Int, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun WarmCard(
-    modifier: Modifier = Modifier,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(if (borderColor == MaterialTheme.colorScheme.outlineVariant) 1.dp else 2.dp, borderColor),
-    ) {
-        Column(Modifier.fillMaxWidth(), content = content)
-    }
-}

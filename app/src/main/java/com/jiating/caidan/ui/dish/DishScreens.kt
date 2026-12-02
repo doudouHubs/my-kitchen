@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -99,16 +101,24 @@ fun DishListScreen(
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var selectedId by remember { mutableStateOf(initialSelectedId) }
+    var editMode by remember { mutableStateOf(false) }
     TopLevelScaffold(
         currentRoute = TopDestination.DISHES.route,
         onNavigate = onNavigate,
         topBar = {
-            TopAppBar(title = {
-                Text(stringResource(R.string.nav_dishes), modifier = Modifier.semantics { heading() })
-            })
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.nav_dishes), modifier = Modifier.semantics { heading() })
+                },
+                actions = {
+                    TextButton(onClick = { editMode = !editMode }) {
+                        Text(stringResource(if (editMode) R.string.dish_done_edit else R.string.dish_edit_mode))
+                    }
+                },
+            )
         },
         floatingActionButton = {
-            if (!layout.twoPane) {
+            if (editMode && !layout.twoPane) {
                 ExtendedFloatingActionButton(
                     onClick = { onOpenDish(0) },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -160,6 +170,7 @@ fun DishListScreen(
                                     dishId = shownId,
                                     onBack = { selectedId = null },
                                     embedded = true,
+                                    startInEditMode = editMode || shownId == 0L,
                                 )
                             }
                         }
@@ -268,7 +279,6 @@ private fun DishListColumn(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).padding(top = 8.dp),
                 )
-                TextButton(onClick = onCreate) { Text(stringResource(R.string.dish_add)) }
             }
             OutlinedTextField(
                 value = query,
@@ -316,39 +326,53 @@ private fun DishCard(
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(dish.category, color = categoryColor(dish.category), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Column {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp)
+                    .height(160.dp),
+            ) {
+                com.jiating.caidan.ui.common.RecipeHeroImage(
+                    dishName = dish.name,
+                    category = dish.category,
+                    modifier = Modifier.fillMaxSize(),
+                )
                 Text(
-                    stringResource(R.string.dish_minutes_value, dish.timeMinutes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    dish.name,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(14.dp),
                 )
             }
-            Text(dish.name, style = MaterialTheme.typography.titleLarge)
-            if (dish.ingredients.isNotEmpty()) {
-                Text(
-                    dish.ingredients.take(4).joinToString("、") { it.name },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (dish.tags.isNotEmpty()) {
-                Text(
-                    dish.tags.joinToString("  "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-            if (conflicts.isNotEmpty()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.cd_conflict), tint = LocalMealPalette.current.warning)
-                    Spacer(Modifier.width(6.dp))
+                    Text(dish.category, color = categoryColor(dish.category), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                     Text(
-                        stringResource(R.string.dish_library_conflict, conflicts.map { it.memberName }.distinct().joinToString("、")),
-                        color = LocalMealPalette.current.warning,
+                        stringResource(R.string.dish_minutes_value, dish.timeMinutes),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (dish.ingredients.isNotEmpty()) {
+                    Text(
+                        dish.ingredients.take(4).joinToString("、") { it.name },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (conflicts.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.cd_conflict), tint = LocalMealPalette.current.warning)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(R.string.dish_library_conflict, conflicts.map { it.memberName }.distinct().joinToString("、")),
+                            color = LocalMealPalette.current.warning,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
         }
@@ -362,6 +386,7 @@ fun DishEditorScreen(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit = {},
     embedded: Boolean = false,
+    startInEditMode: Boolean = false,
 ) {
     val layout = rememberMenuLayout()
     if (!embedded && layout.twoPane) {
@@ -378,16 +403,25 @@ fun DishEditorScreen(
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var editing by remember(dishId, startInEditMode) { mutableStateOf(startInEditMode || dishId == 0L) }
     val editor = state
     BackHandler(enabled = !embedded && editor.dirty) { confirmDiscard = true }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                EditorEvent.Saved -> if (!embedded) onBack()
+                EditorEvent.Saved -> {
+                    editing = false
+                    if (!embedded) onBack()
+                }
                 EditorEvent.Deleted -> onBack()
                 EditorEvent.Failed -> snackbar.showSnackbar(com.jiating.caidan.ui.common.UserMessage.SaveFailed.text(context))
             }
         }
+    }
+    val title = when {
+        dishId == 0L -> stringResource(R.string.dish_new_title)
+        editing -> stringResource(R.string.dish_edit_title)
+        else -> stringResource(R.string.dish_view_title)
     }
     val editorBody: @Composable (PaddingValues) -> Unit = { padding ->
         PageFrame(Modifier.padding(padding), fillWidth = embedded) {
@@ -395,8 +429,10 @@ fun DishEditorScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else if (editor.missing) {
                 Text(stringResource(R.string.dish_missing), modifier = Modifier.padding(24.dp))
-            } else {
+            } else if (editing) {
                 DishForm(editor, viewModel, onDelete = { confirmDelete = true })
+            } else {
+                DishReadonlyView(editor)
             }
         }
     }
@@ -407,12 +443,16 @@ fun DishEditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(if (dishId == 0L) R.string.dish_new_title else R.string.dish_edit_title),
+                    title,
                     modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                 )
                 if (editor.ready && !editor.missing) {
-                    TextButton(onClick = viewModel::save) { Text(stringResource(R.string.action_save)) }
+                    if (editing) {
+                        TextButton(onClick = viewModel::save) { Text(stringResource(R.string.action_save)) }
+                    } else {
+                        TextButton(onClick = { editing = true }) { Text(stringResource(R.string.dish_edit_mode)) }
+                    }
                 }
             }
             Box(Modifier.weight(1f)) { editorBody(PaddingValues(0.dp)) }
@@ -420,26 +460,29 @@ fun DishEditorScreen(
         }
     } else {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        stringResource(if (dishId == 0L) R.string.dish_new_title else R.string.dish_edit_title),
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    Text(title, modifier = Modifier.semantics { heading() })
                 },
                 navigationIcon = {
                     if (!embedded) {
-                        IconButton(onClick = { if (editor.dirty) confirmDiscard = true else onBack() }) {
+                        IconButton(onClick = {
+                            if (editing && editor.dirty) confirmDiscard = true else onBack()
+                        }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                         }
                     }
                 },
                 actions = {
                     if (editor.ready && !editor.missing) {
-                        TextButton(onClick = viewModel::save) { Text(stringResource(R.string.action_save)) }
+                        if (editing) {
+                            TextButton(onClick = viewModel::save) { Text(stringResource(R.string.action_save)) }
+                        } else {
+                            TextButton(onClick = { editing = true }) { Text(stringResource(R.string.dish_edit_mode)) }
+                        }
                     }
                 },
             )
@@ -477,6 +520,59 @@ fun DishEditorScreen(
                 TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun DishReadonlyView(state: DishEditorState) {
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clip(MaterialTheme.shapes.large),
+        ) {
+            com.jiating.caidan.ui.common.RecipeHeroImage(
+                dishName = state.name,
+                category = state.category,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Text(stringResource(R.string.dish_readonly_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(state.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text("${state.category} · ${stringResource(R.string.dish_minutes_value, state.minutes)} · ${stringResource(R.string.dish_servings_value, state.servings)}")
+        if (state.tags.isNotEmpty()) {
+            Text(state.tags.joinToString("  "), color = MaterialTheme.colorScheme.secondary)
+        }
+        if (state.note.isNotBlank()) {
+            Text(state.note, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SectionTitle(stringResource(R.string.dish_ingredients))
+        state.ingredients.forEach { row ->
+            Text(
+                buildString {
+                    append(row.name)
+                    if (row.unit == "适量" || row.amount.isBlank()) {
+                        append(" · 适量")
+                    } else {
+                        append(" · ")
+                        append(row.amount)
+                        append(row.unit)
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (state.steps.isNotBlank()) {
+            SectionTitle(stringResource(R.string.dish_steps))
+            Text(state.steps, style = MaterialTheme.typography.bodyLarge)
+        }
+        Spacer(Modifier.padding(bottom = 12.dp))
     }
 }
 

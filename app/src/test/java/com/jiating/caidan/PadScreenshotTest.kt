@@ -67,12 +67,8 @@ class PadScreenshotTest {
             rule.waitForIdle()
         }
 
-        rule.onNodeWithText("本周").performClick()
-        rule.onNodeWithText("生成本周采购清单").assertIsDisplayed().performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("蔬果").fetchSemanticsNodes().isNotEmpty()
-        }
-        save(out, "shopping.png")
+        rule.onNodeWithText("首页").performClick()
+        save(out, "home.png")
 
         rule.onNodeWithText("家人").performClick()
         rule.waitUntil(timeoutMillis = 10_000) {

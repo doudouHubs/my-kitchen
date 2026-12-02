@@ -16,7 +16,6 @@ import com.jiating.caidan.ui.navigation.MealScaffold
 import com.jiating.caidan.ui.navigation.Routes
 import com.jiating.caidan.ui.navigation.TopDestination
 import com.jiating.caidan.ui.settings.SettingsScreen
-import com.jiating.caidan.ui.shopping.ShoppingScreen
 import com.jiating.caidan.ui.week.WeekScreen
 
 @Composable
@@ -24,15 +23,14 @@ fun MealApp() {
     val navController = rememberNavController()
     NavHost(
         navController = navController,
-        startDestination = TopDestination.WEEK.route,
+        startDestination = TopDestination.HOME.route,
         modifier = Modifier.fillMaxSize(),
     ) {
-        composable(TopDestination.WEEK.route) {
+        composable(TopDestination.HOME.route) {
             WeekScreen(
-                currentRoute = TopDestination.WEEK.route,
+                currentRoute = TopDestination.HOME.route,
                 onNavigate = { navController.switchTab(it) },
                 onOpenDish = { navController.navigate(Routes.dish(it)) },
-                onOpenShopping = { navController.switchTab(TopDestination.SHOPPING.route) },
             )
         }
         composable(TopDestination.DISHES.route) {
@@ -40,9 +38,6 @@ fun MealApp() {
                 onNavigate = { navController.switchTab(it) },
                 onOpenDish = { navController.navigate(Routes.dish(it)) },
             )
-        }
-        composable(TopDestination.SHOPPING.route) {
-            ShoppingScreen(onNavigate = { navController.switchTab(it) })
         }
         composable(TopDestination.FAMILY.route) {
             FamilyListScreen(
@@ -59,6 +54,7 @@ fun MealApp() {
                 dishId = id,
                 onBack = { navController.popBackStack() },
                 onNavigate = { navController.switchTab(it) },
+                startInEditMode = id == 0L,
             )
         }
         composable(Routes.MEMBER_EDITOR) { entry ->

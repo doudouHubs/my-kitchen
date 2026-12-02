@@ -58,13 +58,8 @@ class UiScreenshotTest {
             rule.activity.onBackPressedDispatcher.onBackPressed()
         }
         rule.waitForIdle()
-        rule.onNodeWithText("本周").performClick()
-        rule.onNodeWithText("生成本周采购清单").assertIsDisplayed().performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("采购清单").fetchSemanticsNodes().isNotEmpty() &&
-                rule.onAllNodesWithText("按本周菜单生成").fetchSemanticsNodes().isEmpty()
-        }
-        save(out, "04-shopping.png")
+        rule.onNodeWithText("首页").performClick()
+        save(out, "04-home.png")
 
         rule.onNodeWithText("家人").performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
