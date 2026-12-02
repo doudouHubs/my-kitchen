@@ -9,6 +9,7 @@ import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.MealEntry
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.Member
+import com.jiating.caidan.domain.SaveFridgeResult
 import com.jiating.caidan.domain.ThemeMode
 import com.jiating.caidan.domain.WeekCalendar
 import java.time.LocalDate
@@ -100,16 +101,16 @@ class MealRepository(
         db.dishDao().delete(id)
     }
 
-    /** 一键切换「会做 / 不会做」，立即写入 Room。 */
+    /** 一键切换全局「已掌握 / 未掌握」，立即写入 Room（与家人无关）。 */
     suspend fun updateDishStatus(id: Long, status: String) {
         if (id == 0L) return
-        db.dishDao().updateStatus(id, com.jiating.caidan.domain.DishStatus.normalize(status))
+        db.dishDao().updateStatus(id, com.jiating.caidan.domain.DishMastery.normalize(status))
     }
 
     suspend fun toggleDishStatus(id: Long): String? {
         if (id == 0L) return null
         val current = getDish(id) ?: return null
-        val next = com.jiating.caidan.domain.DishStatus.toggle(current.status)
+        val next = com.jiating.caidan.domain.DishMastery.toggle(current.status)
         updateDishStatus(id, next)
         return next
     }
@@ -129,27 +130,26 @@ class MealRepository(
         db.memberDao().delete(id)
     }
 
-    suspend fun saveFridgeItem(item: FridgeItem): Long {
+    suspend fun saveFridgeItem(item: FridgeItem): SaveFridgeResult {
+        val trimmedName = item.name.trim()
+        if (trimmedName.isBlank()) return SaveFridgeResult.BlankName
         val trimmed = item.copy(
-            name = item.name.trim(),
+            name = trimmedName,
             unit = item.unit.ifBlank { "适量" },
             amount = if (item.unit == "适量" || item.unit.isBlank()) null else item.amount,
+            category = item.resolvedCategory(),
         )
-        require(trimmed.name.isNotBlank())
-        val existingByName = db.fridgeDao().findByName(trimmed.name)
-        val entity = trimmed.toEntity().let { row ->
-            when {
-                trimmed.id != 0L -> row.copy(id = trimmed.id)
-                existingByName != null -> row.copy(id = existingByName.id)
-                else -> row.copy(id = 0)
-            }
-        }
-        return if (entity.id == 0L) {
+        val key = trimmed.nameKey()
+        val duplicate = db.fridgeDao().findDuplicateByNameKey(key, excludeId = trimmed.id)
+        if (duplicate != null) return SaveFridgeResult.DuplicateName
+        val entity = trimmed.toEntity()
+        val id = if (entity.id == 0L) {
             db.fridgeDao().insert(entity)
         } else {
             db.fridgeDao().update(entity)
             entity.id
         }
+        return SaveFridgeResult.Saved(id)
     }
 
     suspend fun deleteFridgeItem(id: Long) {

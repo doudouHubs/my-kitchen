@@ -25,6 +25,7 @@
     <string name="fridge_delete">删除</string>
     <string name="fridge_name">名称</string>
     <string name="fridge_name_error">请填写名称</string>
+    <string name="fridge_name_duplicate">名称已存在，请换一个</string>
     <string name="fridge_unit">单位</string>
     <string name="fridge_amount_label">数量：%1$s</string>
     <string name="fridge_amount_to_taste">这味按「适量」记录，不用滑动数量。</string>
@@ -37,7 +38,7 @@
     <string name="home_today_empty_title">今天还没安排</string>
     <string name="home_today_empty_body">点进来排本周早餐、午餐和晚餐</string>
     <string name="home_today_week_count">本周已安排 %1$d 道菜</string>
-    <string name="home_library_eyebrow">会做的菜</string>
+    <string name="home_library_eyebrow">已掌握的菜</string>
     <string name="home_library_title">菜谱库 · %1$d 道</string>
     <string name="home_library_subtitle">记录家里常做的菜，也能借鉴开源做法</string>
     <string name="home_library_import">去菜谱里导入 / 管理</string>
@@ -156,9 +157,11 @@
     <string name="dish_library_conflict">忌口：%1$s</string>
     <string name="dish_search_empty">没有找到和「%1$s」相关的菜</string>
     <string name="dish_status">掌握状态</string>
-    <string name="dish_status_help">点一下在「会做」和「不会做」之间切换，立刻保存。推送会优先推荐会做的菜。</string>
-    <string name="dish_status_can_cook">会做</string>
-    <string name="dish_status_cannot_cook">不会做</string>
+    <string name="dish_status_help">点一下在「已掌握」和「未掌握」之间切换，立刻保存。推送会优先推荐已掌握的菜。与家人无关。</string>
+    <string name="dish_status_mastered">已掌握</string>
+    <string name="dish_status_not_mastered">未掌握</string>
+    <string name="dish_status_can_cook">已掌握</string>
+    <string name="dish_status_cannot_cook">未掌握</string>
     <string name="cd_toggle_dish_status">切换掌握状态</string>
 
     <string name="family_title">家人</string>
@@ -214,7 +217,7 @@
     <string name="settings_servings">默认用餐人数</string>
     <string name="settings_servings_help">新加到菜单里的菜，会先按这个人数计算。</string>
     <string name="settings_notifications">用餐提醒</string>
-    <string name="settings_notifications_help">按早午晚三段本地提醒。先按冰箱食材匹配，再优先推荐家里标成「会做」的菜，通知里也会标出会做。</string>
+    <string name="settings_notifications_help">按早午晚三段本地提醒。先按冰箱食材匹配，再优先推荐标成「已掌握」的菜，通知里也会标出已掌握。</string>
     <string name="settings_notifications_master">开启用餐提醒</string>
     <string name="settings_notifications_breakfast">早餐提醒 · 约 7:30</string>
     <string name="settings_notifications_lunch">午餐提醒 · 约 11:45</string>
@@ -227,7 +230,7 @@
     <string name="notify_breakfast_title">早餐吃什么</string>
     <string name="notify_lunch_title">午餐吃什么</string>
     <string name="notify_dinner_title">晚餐吃什么</string>
-    <string name="notify_title_with_can_cook">%1$s · 含会做</string>
+    <string name="notify_title_with_can_cook">%1$s · 含已掌握</string>
     <string name="notify_meal_body">今天可以做：%1$s</string>
     <string name="notify_meal_empty">今天的%1$s还没安排，也暂未匹配到冰箱能做的菜。</string>
 

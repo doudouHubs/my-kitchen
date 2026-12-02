@@ -71,7 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jiating.caidan.R
 import com.jiating.caidan.domain.DietaryCatalog
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishStatus
+import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.DishTaxonomy
 import com.jiating.caidan.domain.conflictsFor
 import com.jiating.caidan.domain.filterDishes
@@ -405,16 +405,16 @@ private fun DishStatusToggleChip(
     status: String,
     onToggle: () -> Unit,
 ) {
-    val canCook = DishStatus.normalize(status) == DishStatus.CAN_COOK
+    val mastered = DishMastery.isMastered(status)
     FilterChip(
-        selected = canCook,
+        selected = mastered,
         onClick = onToggle,
         label = {
             Text(
-                if (canCook) {
-                    stringResource(R.string.dish_status_can_cook)
+                if (mastered) {
+                    stringResource(R.string.dish_status_mastered)
                 } else {
-                    stringResource(R.string.dish_status_cannot_cook)
+                    stringResource(R.string.dish_status_not_mastered)
                 },
             )
         },

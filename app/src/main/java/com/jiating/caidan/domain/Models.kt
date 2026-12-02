@@ -23,33 +23,36 @@ data class Ingredient(
 )
 
 /**
- * 菜谱登记状态（家里人对这道菜的掌握程度）。
- * 先落地「会做 / 不会做」；「已尝试」预留，后续可打开。
- * 推送在冰箱匹配后会优先推荐「会做」。
+ * 菜谱全局掌握状态（写在 dishes.status，与家人无关）。
+ * 文案：已掌握 / 未掌握；兼容旧值「会做 / 不会做 / 想学」。
  */
-object DishStatus {
-    const val CAN_COOK = "会做"
-    const val CANNOT_COOK = "不会做"
-    const val TRIED = "已尝试"
-
-    /** 旧值「想学」兼容为「不会做」。 */
-    @Deprecated("使用 CANNOT_COOK", ReplaceWith("CANNOT_COOK"))
-    const val WANT_TO_LEARN = CANNOT_COOK
-
-    val editable = listOf(CAN_COOK, CANNOT_COOK)
+object DishMastery {
+    const val MASTERED = "已掌握"
+    const val NOT_MASTERED = "未掌握"
 
     fun normalize(raw: String): String {
         val value = raw.trim()
         return when (value) {
-            CAN_COOK -> CAN_COOK
-            CANNOT_COOK, "想学" -> CANNOT_COOK
-            TRIED -> TRIED
-            else -> if (value.isBlank()) CAN_COOK else CANNOT_COOK
+            MASTERED, "会做" -> MASTERED
+            NOT_MASTERED, "不会做", "想学", "已尝试" -> NOT_MASTERED
+            else -> if (value.isBlank()) NOT_MASTERED else NOT_MASTERED
         }
     }
 
     fun toggle(current: String): String =
-        if (normalize(current) == CAN_COOK) CANNOT_COOK else CAN_COOK
+        if (isMastered(current)) NOT_MASTERED else MASTERED
+
+    fun isMastered(status: String): Boolean = normalize(status) == MASTERED
+}
+
+/** 兼容旧调用名；新代码请用 [DishMastery]。 */
+object DishStatus {
+    const val CAN_COOK = DishMastery.MASTERED
+    const val CANNOT_COOK = DishMastery.NOT_MASTERED
+    const val WANT_TO_LEARN = DishMastery.NOT_MASTERED
+
+    fun normalize(raw: String): String = DishMastery.normalize(raw)
+    fun toggle(current: String): String = DishMastery.toggle(current)
 }
 
 data class Dish(
@@ -62,25 +65,44 @@ data class Dish(
     val servings: Int,
     val note: String,
     val ingredients: List<Ingredient>,
-    val status: String = DishStatus.CAN_COOK,
+    /** 全局掌握状态：已掌握 / 未掌握。 */
+    val status: String = DishMastery.NOT_MASTERED,
     /** HowToCook 等来源的成品图外链（可空）。 */
     val imageUrl: String = "",
     /** HowToCook 附加内容中的视频外链（可空，多为 B 站）。 */
     val videoUrl: String = "",
 ) {
-    fun normalizedStatus(): String = DishStatus.normalize(status)
+    fun normalizedStatus(): String = DishMastery.normalize(status)
 
-    fun isCanCook(): Boolean = normalizedStatus() == DishStatus.CAN_COOK
+    fun isMastered(): Boolean = DishMastery.isMastered(status)
+
+    /** 推送/旧逻辑兼容。 */
+    fun isCanCook(): Boolean = isMastered()
 }
 
-/** 冰箱库存条目（本地推送按此匹配菜谱食材）。 */
+/** 冰箱库存条目（种子与自定义同一实体，本地 Room 存储）。 */
 data class FridgeItem(
     val id: Long = 0,
     val name: String,
     val amount: Double? = null,
     val unit: String = "适量",
     val expiresOnEpochDay: Long? = null,
-)
+    /** 蔬果/肉禽/…/其他；空则按名称自动归类。 */
+    val category: String = "",
+) {
+    fun resolvedCategory(): String =
+        category.ifBlank { IngredientCategories.of(name) }.ifBlank { IngredientCategories.OTHER }
+
+    fun nameKey(): String = normalizeFridgeNameKey(name)
+}
+
+fun normalizeFridgeNameKey(name: String): String = name.trim().lowercase()
+
+sealed interface SaveFridgeResult {
+    data class Saved(val id: Long) : SaveFridgeResult
+    data object DuplicateName : SaveFridgeResult
+    data object BlankName : SaveFridgeResult
+}
 
 data class MealEntry(
     val id: Long,

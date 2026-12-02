@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FridgeItemEntity::class,
         SettingsEntity::class,
     ],
-    version = 6,
+    version = 9,
     exportSchema = false,
 )
 abstract class MealDatabase : RoomDatabase() {
@@ -90,6 +90,48 @@ abstract class MealDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 全局状态文案改为「已掌握 / 未掌握」；若曾误建家人关联表则删除。
+                db.execSQL("UPDATE dishes SET status = '已掌握' WHERE status IN ('会做', '已掌握')")
+                db.execSQL(
+                    "UPDATE dishes SET status = '未掌握' WHERE status IN ('不会做', '想学', '已尝试') OR trim(status) = ''",
+                )
+                db.execSQL("DROP TABLE IF EXISTS member_dish_skills")
+            }
+        }
+
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE fridge_items ADD COLUMN category TEXT NOT NULL DEFAULT ''",
+                )
+            }
+        }
+
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE fridge_items ADD COLUMN nameKey TEXT NOT NULL DEFAULT ''",
+                )
+                db.execSQL("UPDATE fridge_items SET name = trim(name)")
+                db.execSQL("UPDATE fridge_items SET nameKey = lower(trim(name))")
+                // 去掉仅大小写/空格不同的重复行，保留最小 id
+                db.execSQL(
+                    """
+                    DELETE FROM fridge_items
+                    WHERE id NOT IN (
+                        SELECT MIN(id) FROM fridge_items GROUP BY nameKey
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP INDEX IF EXISTS index_fridge_items_name")
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_fridge_items_nameKey ON fridge_items(nameKey)",
+                )
+            }
+        }
+
         @Volatile
         private var instance: MealDatabase? = null
 
@@ -105,6 +147,9 @@ abstract class MealDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
+                    MIGRATION_8_9,
                 ).build().also { instance = it }
             }
         }

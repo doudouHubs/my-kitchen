@@ -135,6 +135,15 @@ interface FridgeDao {
     @Query("SELECT * FROM fridge_items WHERE name = :name LIMIT 1")
     suspend fun findByName(name: String): FridgeItemEntity?
 
+    @Query(
+        """
+        SELECT * FROM fridge_items
+        WHERE nameKey = :nameKey AND id != :excludeId
+        LIMIT 1
+        """,
+    )
+    suspend fun findDuplicateByNameKey(nameKey: String, excludeId: Long): FridgeItemEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<FridgeItemEntity>)
 

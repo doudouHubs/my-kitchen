@@ -43,6 +43,7 @@ import com.jiating.caidan.R
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.Quantities
+import com.jiating.caidan.domain.SaveFridgeResult
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
 import com.jiating.caidan.ui.common.PageFrame
@@ -59,8 +60,10 @@ class FridgeViewModel(private val repository: MealRepository) : ViewModel() {
     val items = repository.observeFridge()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun save(item: FridgeItem) {
-        viewModelScope.launch { repository.saveFridgeItem(item) }
+    fun save(item: FridgeItem, onResult: (SaveFridgeResult) -> Unit) {
+        viewModelScope.launch {
+            onResult(repository.saveFridgeItem(item))
+        }
     }
 
     fun delete(id: Long) {
@@ -69,6 +72,7 @@ class FridgeViewModel(private val repository: MealRepository) : ViewModel() {
 
     fun updateAmount(item: FridgeItem, amount: Double?) {
         viewModelScope.launch {
+            // 只改数量，名称不变，不应触发重名
             repository.saveFridgeItem(item.copy(amount = amount))
         }
     }
@@ -178,9 +182,14 @@ fun FridgeScreen(onNavigate: (String) -> Unit) {
             initial = FridgeItem(name = "", amount = 1.0, unit = "个"),
             title = stringResource(R.string.fridge_add_title),
             onDismiss = { creating = false },
-            onSave = { item ->
-                viewModel.save(item.copy(id = 0))
-                creating = false
+            onSave = { item, report ->
+                viewModel.save(item.copy(id = 0)) { result ->
+                    when (result) {
+                        is SaveFridgeResult.Saved -> creating = false
+                        SaveFridgeResult.DuplicateName -> report(true)
+                        SaveFridgeResult.BlankName -> report(false)
+                    }
+                }
             },
         )
     }
@@ -190,9 +199,14 @@ fun FridgeScreen(onNavigate: (String) -> Unit) {
             initial = current,
             title = stringResource(R.string.fridge_edit_title),
             onDismiss = { editing = null },
-            onSave = { item ->
-                viewModel.save(item)
-                editing = null
+            onSave = { item, report ->
+                viewModel.save(item) { result ->
+                    when (result) {
+                        is SaveFridgeResult.Saved -> editing = null
+                        SaveFridgeResult.DuplicateName -> report(true)
+                        SaveFridgeResult.BlankName -> report(false)
+                    }
+                }
             },
         )
     }
@@ -247,11 +261,13 @@ private fun FridgeEditorDialog(
     initial: FridgeItem,
     title: String,
     onDismiss: () -> Unit,
-    onSave: (FridgeItem) -> Unit,
+    /** report(true)=重名，report(false)=空名 */
+    onSave: (FridgeItem, report: (duplicate: Boolean) -> Unit) -> Unit,
 ) {
     var name by remember(initial.id) { mutableStateOf(initial.name) }
     var unit by remember(initial.id) { mutableStateOf(initial.unit.ifBlank { "个" }) }
     var nameError by remember { mutableStateOf(false) }
+    var nameDuplicate by remember { mutableStateOf(false) }
     val axis = remember(name, unit) { fridgeAmountAxis(name.ifBlank { "食材" }, unit) }
     var amount by remember(initial.id, unit) {
         mutableFloatStateOf((initial.amount ?: if (unit == "适量") 0.0 else 1.0).toFloat().coerceIn(0f, axis.max))
@@ -268,13 +284,18 @@ private fun FridgeEditorDialog(
                     onValueChange = {
                         name = it
                         nameError = false
+                        nameDuplicate = false
                     },
                     label = { Text(stringResource(R.string.fridge_name)) },
-                    isError = nameError,
-                    supportingText = if (nameError) {
-                        { Text(stringResource(R.string.fridge_name_error)) }
-                    } else {
-                        null
+                    isError = nameError || nameDuplicate,
+                    supportingText = when {
+                        nameDuplicate -> {
+                            { Text(stringResource(R.string.fridge_name_duplicate)) }
+                        }
+                        nameError -> {
+                            { Text(stringResource(R.string.fridge_name_error)) }
+                        }
+                        else -> null
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -333,6 +354,7 @@ private fun FridgeEditorDialog(
                     val trimmed = name.trim()
                     if (trimmed.isEmpty()) {
                         nameError = true
+                        nameDuplicate = false
                         return@TextButton
                     }
                     onSave(
@@ -341,7 +363,15 @@ private fun FridgeEditorDialog(
                             amount = if (unit == "适量") null else amount.toDouble(),
                             unit = unit,
                         ),
-                    )
+                    ) { duplicate ->
+                        if (duplicate) {
+                            nameDuplicate = true
+                            nameError = false
+                        } else {
+                            nameError = true
+                            nameDuplicate = false
+                        }
+                    }
                 },
             ) { Text(stringResource(R.string.fridge_save)) }
         },

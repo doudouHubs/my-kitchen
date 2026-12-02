@@ -8,7 +8,7 @@ import com.jiating.caidan.data.local.MealEntryEntity
 import com.jiating.caidan.data.local.MemberEntity
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishStatus
+import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.ThemeMode
 import java.time.LocalDate
@@ -32,13 +32,13 @@ internal suspend fun MealDatabase.insertSeed(
         )
         val ids = linkedMapOf<String, Long>()
 
-        // HowToCook 已按下饭分数排好序；前几道常见下饭菜标成「会做」方便示例菜单。
-        val canCookNames = setOf(
+        // HowToCook 已按下饭分数排好序；前几道常见下饭菜标成「已掌握」方便示例菜单。
+        val masteredNames = setOf(
             "简易红烧肉", "红烧肉", "鱼香茄子", "西红柿炒鸡蛋", "回锅肉",
             "鱼香肉丝", "宫保鸡丁", "麻婆豆腐", "红烧茄子", "糖醋排骨", "可乐鸡翅",
         )
         howToCookDishes.forEach { dish ->
-            val status = if (dish.name in canCookNames) DishStatus.CAN_COOK else dish.status
+            val status = if (dish.name in masteredNames) DishMastery.MASTERED else dish.status
             val toSave = dish.copy(status = status)
             val dishId = dishDao().insert(toSave.toEntity())
             dishDao().insertIngredients(
@@ -127,9 +127,11 @@ internal suspend fun MealDatabase.seedFridgeIfEmpty() {
         seedFridgeItems.map { item ->
             FridgeItemEntity(
                 name = item.name,
+                nameKey = com.jiating.caidan.domain.normalizeFridgeNameKey(item.name),
                 amount = item.amount,
                 unit = item.unit,
                 expiresOnEpochDay = item.daysUntilExpiry?.let { today + it },
+                category = com.jiating.caidan.domain.IngredientCategories.of(item.name),
             )
         },
     )
@@ -206,7 +208,7 @@ private fun DishSeed.toEntity() = com.jiating.caidan.data.local.DishEntity(
     tags = tags.pack(),
     servings = 2,
     note = note,
-    status = "会做",
+    status = "已掌握",
     imageUrl = "",
     videoUrl = "",
 )

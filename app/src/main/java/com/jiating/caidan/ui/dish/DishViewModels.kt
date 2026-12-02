@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishStatus
+import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.DishTaxonomy
 import com.jiating.caidan.domain.Ingredient
 import com.jiating.caidan.domain.Quantities
@@ -50,7 +50,7 @@ data class DishEditorState(
     val tags: List<String> = emptyList(),
     val note: String = "",
     val steps: String = "",
-    val status: String = DishStatus.CAN_COOK,
+    val status: String = DishMastery.NOT_MASTERED,
     val ingredients: List<IngredientForm> = emptyList(),
     val baseline: String = "",
 ) {
@@ -64,7 +64,7 @@ data class DishEditorState(
         tags.joinToString(","),
         note.trim(),
         steps.trim(),
-        DishStatus.normalize(status),
+        DishMastery.normalize(status),
         ingredients.joinToString(";") { "${it.name.trim()}|${it.amount.trim()}|${it.unit}" },
     ).joinToString("#")
 }
@@ -130,7 +130,7 @@ class DishEditorViewModel(
         if (!current.ready || current.missing) return
         val previous = current.status
         val previousBaseline = current.baseline
-        val next = DishStatus.toggle(previous)
+        val next = DishMastery.toggle(previous)
         if (current.id == 0L) {
             _state.update { it.copy(status = next) }
             return
@@ -180,7 +180,7 @@ class DishEditorViewModel(
                 tags = current.tags,
                 servings = current.servings,
                 note = current.note.trim(),
-                status = DishStatus.normalize(current.status),
+                status = DishMastery.normalize(current.status),
                 ingredients = ingredients.mapNotNull { row ->
                     val ingredientName = row.name.trim()
                     if (ingredientName.isEmpty()) return@mapNotNull null
@@ -230,7 +230,7 @@ class DishEditorViewModel(
             tags = tags,
             note = note,
             steps = steps,
-            status = DishStatus.normalize(status),
+            status = DishMastery.normalize(status),
             ingredients = rows.ifEmpty { listOf(blankIngredient()) },
         )
     }

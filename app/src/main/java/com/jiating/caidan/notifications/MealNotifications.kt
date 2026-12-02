@@ -40,8 +40,8 @@ object MealNotifications {
     }
 
     fun formatDishLabel(dish: Dish): String =
-        if (dish.isCanCook()) {
-            "${dish.name}（会做）"
+        if (dish.isMastered()) {
+            "${dish.name}（已掌握）"
         } else {
             dish.name
         }

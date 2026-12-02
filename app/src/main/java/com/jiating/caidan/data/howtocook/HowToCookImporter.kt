@@ -2,7 +2,7 @@ package com.jiating.caidan.data.howtocook
 
 import android.content.Context
 import com.jiating.caidan.domain.Dish
-import com.jiating.caidan.domain.DishStatus
+import com.jiating.caidan.domain.DishMastery
 import com.jiating.caidan.domain.Ingredient
 import org.json.JSONObject
 
@@ -67,7 +67,7 @@ object HowToCookImporter {
         )
     }
 
-    fun toDish(recipe: HowToCookRecipeJson, status: String = DishStatus.CANNOT_COOK): Dish {
+    fun toDish(recipe: HowToCookRecipeJson, status: String = DishMastery.NOT_MASTERED): Dish {
         val tags = (recipe.tags + listOfNotNull(
             "HowToCook".takeIf { "HowToCook" !in recipe.tags },
             "下饭".takeIf { recipe.computedRiceScore() >= 10 && "下饭" !in recipe.tags },

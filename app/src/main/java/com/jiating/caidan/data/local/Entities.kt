@@ -15,7 +15,7 @@ data class DishEntity(
     val tags: String,
     val servings: Int,
     val note: String,
-    val status: String = "会做",
+    val status: String = "未掌握",
     val imageUrl: String = "",
     val videoUrl: String = "",
 )
@@ -72,17 +72,19 @@ data class MemberEntity(
     val sortOrder: Int,
 )
 
-
 @Entity(
     tableName = "fridge_items",
-    indices = [Index(value = ["name"], unique = true)],
+    indices = [Index(value = ["nameKey"], unique = true)],
 )
 data class FridgeItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    /** 去首尾空格并小写后的名称，用于不区分大小写的唯一约束。 */
+    val nameKey: String = "",
     val amount: Double?,
     val unit: String,
     val expiresOnEpochDay: Long?,
+    val category: String = "",
 )
 
 @Entity(tableName = "settings")

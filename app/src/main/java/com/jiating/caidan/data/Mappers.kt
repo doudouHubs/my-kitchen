@@ -35,7 +35,7 @@ internal fun DishWithIngredients.toDomain(): Dish {
         servings = dish.servings,
         note = dish.note,
         ingredients = ingredients.sortedBy { it.sortOrder }.map { it.toDomain() },
-        status = com.jiating.caidan.domain.DishStatus.normalize(dish.status),
+        status = com.jiating.caidan.domain.DishMastery.normalize(dish.status),
         imageUrl = dish.imageUrl,
         videoUrl = dish.videoUrl,
     )
@@ -60,7 +60,7 @@ internal fun Dish.toEntity(): DishEntity {
         tags = tags.pack(),
         servings = servings.coerceAtLeast(1),
         note = note,
-        status = com.jiating.caidan.domain.DishStatus.normalize(status),
+        status = com.jiating.caidan.domain.DishMastery.normalize(status),
         imageUrl = imageUrl,
         videoUrl = videoUrl,
     )
@@ -142,13 +142,16 @@ internal fun FridgeItemEntity.toDomain(): FridgeItem =
         amount = amount,
         unit = unit,
         expiresOnEpochDay = expiresOnEpochDay,
+        category = category,
     )
 
 internal fun FridgeItem.toEntity(): FridgeItemEntity =
     FridgeItemEntity(
         id = id,
         name = name.trim(),
+        nameKey = nameKey(),
         amount = amount,
         unit = unit.ifBlank { "适量" },
         expiresOnEpochDay = expiresOnEpochDay,
+        category = resolvedCategory(),
     )
