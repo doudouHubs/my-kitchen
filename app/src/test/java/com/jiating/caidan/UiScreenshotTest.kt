@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Rule
@@ -35,6 +36,10 @@ class UiScreenshotTest {
         rule.waitUntil(timeoutMillis = 10_000) {
             rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty()
         }
+        rule.onNodeWithText("鱼香肉丝").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithText("林妈妈：不能吃辣").performScrollTo()
+        rule.waitForIdle()
         save(out, "01-week.png")
 
         rule.onNodeWithText("菜谱").performClick()

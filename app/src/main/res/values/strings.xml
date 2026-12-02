@@ -42,6 +42,9 @@
     <string name="week_today">今天</string>
     <string name="week_add">添加</string>
     <string name="week_empty_meal">还没安排</string>
+    <string name="week_empty_card">这一餐还空着</string>
+    <string name="week_empty_meal_hint">点「添加」，从菜谱里挑一道</string>
+    <string name="week_meal_count">%1$d 道菜</string>
     <string name="week_add_snack">添加加餐</string>
     <string name="week_empty_day">这一天还空着。点上面的日期，可以看看已经排好的几天。</string>
     <string name="week_generate">生成本周采购清单</string>

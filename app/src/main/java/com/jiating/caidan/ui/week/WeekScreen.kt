@@ -40,6 +40,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -322,7 +325,7 @@ private fun WeekBody(
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = pad, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ConflictBanner(state) }
             item {
@@ -512,7 +515,7 @@ private fun WeekSplit(
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item { ConflictBanner(state) }
                 item {
@@ -737,46 +740,84 @@ private fun MealSection(
     onServings: (Long, Int) -> Unit,
 ) {
     val accent = mealAccent(meal)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
+    val dishes = entries.mapNotNull { entry ->
+        dishesById[entry.dishId]?.let { entry to it }
+    }
+    WarmCard {
+        Column {
+            Row(
                 Modifier
-                    .size(width = 4.dp, height = 22.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(accent),
-            )
-            Spacer(Modifier.width(8.dp))
-            Icon(mealIcon(meal), contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(meal.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
-            TextButton(onClick = onAdd) { Text(stringResource(R.string.week_add)) }
-        }
-        if (entries.isEmpty()) {
-            Text(
-                stringResource(R.string.week_empty_meal),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        } else {
-            entries.forEach { entry ->
-                val dish = dishesById[entry.dishId] ?: return@forEach
-                PlannedDishCard(
-                    meal = meal,
-                    entry = entry,
-                    dish = dish,
-                    members = members,
-                    onOpen = { onOpenDish(dish.id) },
-                    onRemove = { onRemove(entry.id) },
-                    onServings = { onServings(entry.id, it) },
-                )
+                    .fillMaxWidth()
+                    .background(accent.copy(alpha = 0.16f))
+                    .heightIn(min = 72.dp)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(mealIcon(meal), contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        meal.label,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = accent,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        if (dishes.isEmpty()) {
+                            stringResource(R.string.week_empty_meal)
+                        } else {
+                            stringResource(R.string.week_meal_count, dishes.size)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(
+                    onClick = onAdd,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.week_add)) }
+            }
+            if (dishes.isEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 96.dp)
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(stringResource(R.string.week_empty_card), style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.week_empty_meal_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                dishes.forEachIndexed { index, (entry, dish) ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                    MealDishBlock(
+                        meal = meal,
+                        entry = entry,
+                        dish = dish,
+                        members = members,
+                        onOpen = { onOpenDish(dish.id) },
+                        onRemove = { onRemove(entry.id) },
+                        onServings = { onServings(entry.id, it) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PlannedDishCard(
+private fun MealDishBlock(
     meal: MealType,
     entry: MealEntry,
     dish: Dish,
@@ -787,49 +828,79 @@ private fun PlannedDishCard(
 ) {
     val conflicts = conflictsFor(dish, members)
     val palette = LocalMealPalette.current
-    WarmCard {
-        Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(dish.name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "${dish.category} · ${stringResource(R.string.dish_minutes_value, dish.timeMinutes)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = categoryColor(dish.category),
-                    )
-                }
-                IconButton(onClick = onRemove) {
+    val wideType = rememberMenuLayout().widthClass != WindowWidthSizeClass.Compact
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                dish.name,
+                style = if (wideType) {
+                    MaterialTheme.typography.headlineMedium
+                } else {
+                    MaterialTheme.typography.headlineSmall
+                },
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onRemove) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.cd_remove_from_meal, meal.label, dish.name),
+                )
+            }
+        }
+        Text(
+            "${dish.category} · ${stringResource(R.string.dish_minutes_value, dish.timeMinutes)}",
+            style = MaterialTheme.typography.bodyLarge,
+            color = categoryColor(dish.category),
+        )
+        if (conflicts.isNotEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = palette.warningContainer,
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.cd_remove_from_meal, meal.label, dish.name),
+                        Icons.Filled.Warning,
+                        contentDescription = stringResource(R.string.cd_conflict),
+                        tint = palette.warning,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        summarizeConflicts(conflicts),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.warning,
                     )
                 }
             }
-            if (dish.ingredients.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.week_ingredients, dish.ingredients.take(4).joinToString("、") { it.name }),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Stepper(
-                    value = stringResource(R.string.week_servings, entry.servings),
-                    onDecrease = { onServings(entry.servings - 1) },
-                    onIncrease = { onServings(entry.servings + 1) },
-                    decreaseDescription = stringResource(R.string.cd_decrease_servings),
-                    increaseDescription = stringResource(R.string.cd_increase_servings),
-                )
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onOpen) { Text(stringResource(R.string.week_open_recipe)) }
-            }
-            if (conflicts.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp, end = 10.dp)) {
-                    Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.cd_conflict), tint = palette.warning, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(summarizeConflicts(conflicts), style = MaterialTheme.typography.bodySmall, color = palette.warning)
-                }
-            }
+        }
+        if (dish.ingredients.isNotEmpty()) {
+            Text(
+                stringResource(R.string.week_ingredients, dish.ingredients.take(4).joinToString("、") { it.name }),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Row(
+            Modifier.padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Stepper(
+                value = stringResource(R.string.week_servings, entry.servings),
+                onDecrease = { onServings(entry.servings - 1) },
+                onIncrease = { onServings(entry.servings + 1) },
+                decreaseDescription = stringResource(R.string.cd_decrease_servings),
+                increaseDescription = stringResource(R.string.cd_increase_servings),
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = onOpen,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.week_open_recipe)) }
         }
     }
 }
