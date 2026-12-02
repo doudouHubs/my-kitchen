@@ -42,6 +42,7 @@ enum class TopDestination(
 }
 
 object Routes {
+    const val WEEK_PLAN = "week/plan"
     const val DISH_EDITOR = "dish/{dishId}"
     const val MEMBER_EDITOR = "member/{memberId}"
     fun dish(id: Long) = "dish/$id"

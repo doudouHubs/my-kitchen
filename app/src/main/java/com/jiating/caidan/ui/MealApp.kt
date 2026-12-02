@@ -12,6 +12,7 @@ import com.jiating.caidan.ui.dish.DishEditorScreen
 import com.jiating.caidan.ui.dish.DishListScreen
 import com.jiating.caidan.ui.family.FamilyListScreen
 import com.jiating.caidan.ui.family.MemberEditorScreen
+import com.jiating.caidan.ui.home.HomeScreen
 import com.jiating.caidan.ui.navigation.MealScaffold
 import com.jiating.caidan.ui.navigation.Routes
 import com.jiating.caidan.ui.navigation.TopDestination
@@ -28,6 +29,13 @@ fun MealApp() {
         modifier = Modifier.fillMaxSize(),
     ) {
         composable(TopDestination.WEEK.route) {
+            HomeScreen(
+                onNavigate = { navController.switchTab(it) },
+                onOpenWeekPlan = { navController.navigate(Routes.WEEK_PLAN) },
+                onOpenDish = { navController.navigate(Routes.dish(it)) },
+            )
+        }
+        composable(Routes.WEEK_PLAN) {
             WeekScreen(
                 currentRoute = TopDestination.WEEK.route,
                 onNavigate = { navController.switchTab(it) },

@@ -2,11 +2,37 @@
 <resources>
     <string name="app_name">家庭菜单</string>
 
-    <string name="nav_week">本周</string>
+    <string name="nav_week">首页</string>
     <string name="nav_dishes">菜谱</string>
     <string name="nav_shopping">采购</string>
     <string name="nav_family">家人</string>
     <string name="nav_settings">设置</string>
+
+    <string name="home_eyebrow">家庭菜单</string>
+    <string name="home_title">%1$s</string>
+    <string name="home_today_eyebrow">今日菜单</string>
+    <string name="home_today_title">看看今天吃什么</string>
+    <string name="home_today_empty_title">今天还没安排</string>
+    <string name="home_today_empty_body">点进来排本周早餐、午餐和晚餐</string>
+    <string name="home_today_week_count">本周已安排 %1$d 道菜</string>
+    <string name="home_library_eyebrow">会做的菜</string>
+    <string name="home_library_title">菜谱库 · %1$d 道</string>
+    <string name="home_library_subtitle">记录家里常做的菜，也能借鉴开源做法</string>
+    <string name="home_library_import">去菜谱里导入 / 管理</string>
+    <string name="home_fridge_eyebrow">冰箱</string>
+    <string name="home_fridge_title">已采购食材</string>
+    <string name="home_fridge_subtitle">先看家里有什么，再决定今晚做什么</string>
+    <string name="home_fridge_chip_fresh">生鲜</string>
+    <string name="home_fridge_chip_staple">主食</string>
+    <string name="home_fridge_chip_seasoning">调料</string>
+    <string name="home_fridge_dialog_title">冰箱库存即将上线</string>
+    <string name="home_fridge_dialog_body">这里会用来登记已买食材和大概余量。当前版本先占位，不影响现有菜谱和排餐。</string>
+    <string name="home_fridge_dialog_ok">知道了</string>
+    <string name="home_family_eyebrow">家人</string>
+    <string name="home_family_title">%1$d 位家人</string>
+    <string name="home_family_ok">本周菜单暂时没有忌口冲突</string>
+    <string name="home_family_alert_count">本周有 %1$d 条忌口提醒</string>
+    <string name="home_family_alert_line">%1$s · %2$s（%3$s）</string>
 
     <string name="cd_prev_week">上一周</string>
     <string name="cd_next_week">下一周</string>
