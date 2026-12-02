@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.domain.DishStatus
 import com.jiating.caidan.domain.DishTaxonomy
 import com.jiating.caidan.domain.Ingredient
 import com.jiating.caidan.domain.Quantities
@@ -15,9 +16,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class DishListViewModel(repository: MealRepository) : ViewModel() {
+class DishListViewModel(
+    private val repository: MealRepository,
+) : ViewModel() {
     val dishes = repository.observeDishes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val members = repository.observeMembers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun toggleStatus(dishId: Long) {
+        if (dishId == 0L) return
+        viewModelScope.launch {
+            runCatching { repository.toggleDishStatus(dishId) }
+        }
+    }
 }
 
 data class IngredientForm(
@@ -40,6 +50,7 @@ data class DishEditorState(
     val tags: List<String> = emptyList(),
     val note: String = "",
     val steps: String = "",
+    val status: String = DishStatus.CAN_COOK,
     val ingredients: List<IngredientForm> = emptyList(),
     val baseline: String = "",
 ) {
@@ -53,6 +64,7 @@ data class DishEditorState(
         tags.joinToString(","),
         note.trim(),
         steps.trim(),
+        DishStatus.normalize(status),
         ingredients.joinToString(";") { "${it.name.trim()}|${it.amount.trim()}|${it.unit}" },
     ).joinToString("#")
 }
@@ -112,6 +124,31 @@ class DishEditorViewModel(
         state.copy(tags = tags)
     }
 
+    /** 详情页一键切换：已有菜立刻写 Room；新建菜只改本地，等保存一并入库。 */
+    fun toggleStatusNow() {
+        val current = _state.value
+        if (!current.ready || current.missing) return
+        val previous = current.status
+        val previousBaseline = current.baseline
+        val next = DishStatus.toggle(previous)
+        if (current.id == 0L) {
+            _state.update { it.copy(status = next) }
+            return
+        }
+        _state.update {
+            val withNext = it.copy(status = next)
+            withNext.copy(baseline = withNext.snapshot())
+        }
+        viewModelScope.launch {
+            runCatching { repository.updateDishStatus(current.id, next) }
+                .onFailure {
+                    _state.update { state ->
+                        state.copy(status = previous, baseline = previousBaseline)
+                    }
+                }
+        }
+    }
+
     fun addIngredient() = _state.update { it.copy(ingredients = it.ingredients + blankIngredient()) }
 
     fun updateIngredient(key: Long, transform: (IngredientForm) -> IngredientForm) = _state.update { state ->
@@ -143,6 +180,7 @@ class DishEditorViewModel(
                 tags = current.tags,
                 servings = current.servings,
                 note = current.note.trim(),
+                status = DishStatus.normalize(current.status),
                 ingredients = ingredients.mapNotNull { row ->
                     val ingredientName = row.name.trim()
                     if (ingredientName.isEmpty()) return@mapNotNull null
@@ -192,6 +230,7 @@ class DishEditorViewModel(
             tags = tags,
             note = note,
             steps = steps,
+            status = DishStatus.normalize(status),
             ingredients = rows.ifEmpty { listOf(blankIngredient()) },
         )
     }

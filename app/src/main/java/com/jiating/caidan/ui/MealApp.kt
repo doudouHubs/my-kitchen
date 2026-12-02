@@ -12,12 +12,12 @@ import com.jiating.caidan.ui.dish.DishEditorScreen
 import com.jiating.caidan.ui.dish.DishListScreen
 import com.jiating.caidan.ui.family.FamilyListScreen
 import com.jiating.caidan.ui.family.MemberEditorScreen
+import com.jiating.caidan.ui.fridge.FridgeScreen
 import com.jiating.caidan.ui.home.HomeScreen
 import com.jiating.caidan.ui.navigation.MealScaffold
 import com.jiating.caidan.ui.navigation.Routes
 import com.jiating.caidan.ui.navigation.TopDestination
 import com.jiating.caidan.ui.settings.SettingsScreen
-import com.jiating.caidan.ui.shopping.ShoppingScreen
 import com.jiating.caidan.ui.week.WeekScreen
 
 @Composable
@@ -40,7 +40,6 @@ fun MealApp() {
                 currentRoute = TopDestination.WEEK.route,
                 onNavigate = { navController.switchTab(it) },
                 onOpenDish = { navController.navigate(Routes.dish(it)) },
-                onOpenShopping = { navController.switchTab(TopDestination.SHOPPING.route) },
             )
         }
         composable(TopDestination.DISHES.route) {
@@ -49,8 +48,8 @@ fun MealApp() {
                 onOpenDish = { navController.navigate(Routes.dish(it)) },
             )
         }
-        composable(TopDestination.SHOPPING.route) {
-            ShoppingScreen(onNavigate = { navController.switchTab(it) })
+        composable(TopDestination.FRIDGE.route) {
+            FridgeScreen(onNavigate = { navController.switchTab(it) })
         }
         composable(TopDestination.FAMILY.route) {
             FamilyListScreen(

@@ -3,15 +3,12 @@ package com.jiating.caidan.data
 import androidx.room.withTransaction
 import com.jiating.caidan.data.local.MealDatabase
 import com.jiating.caidan.data.local.MealEntryEntity
-import com.jiating.caidan.data.local.ShoppingItemEntity
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.MealEntry
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.Member
-import com.jiating.caidan.domain.PlannedDish
-import com.jiating.caidan.domain.ShoppingItem
-import com.jiating.caidan.domain.ShoppingListBuilder
 import com.jiating.caidan.domain.ThemeMode
 import com.jiating.caidan.domain.WeekCalendar
 import java.time.LocalDate
@@ -25,12 +22,10 @@ sealed interface CopyWeekResult {
     data object SourceEmpty : CopyWeekResult
 }
 
-sealed interface GenerateResult {
-    data class Done(val count: Int) : GenerateResult
-    data object EmptyWeek : GenerateResult
-}
-
-class MealRepository(private val db: MealDatabase) {
+class MealRepository(
+    private val db: MealDatabase,
+    private val appContext: android.content.Context? = null,
+) {
     private val seedMutex = Mutex()
     private var seeded = false
 
@@ -43,13 +38,22 @@ class MealRepository(private val db: MealDatabase) {
     fun observeEntries(weekStart: LocalDate): Flow<List<MealEntry>> =
         db.mealDao().observeWeek(weekStart.toEpochDay()).map { rows -> rows.map { it.toDomain() } }
 
-    fun observeShopping(weekStart: LocalDate): Flow<List<ShoppingItem>> =
-        db.shoppingDao().observe(weekStart.toEpochDay()).map { rows -> rows.map { it.toDomain() } }
-
     fun observeSettings(): Flow<AppSettings> =
         db.settingsDao().observe().map { entity -> entity?.toDomain() ?: AppSettings.Default }
 
+    fun observeFridge(): Flow<List<FridgeItem>> =
+        db.fridgeDao().observe().map { rows -> rows.map { it.toDomain() } }
+
     suspend fun getDish(id: Long): Dish? = db.dishDao().get(id)?.toDomain()
+
+    suspend fun listFridge(): List<FridgeItem> =
+        db.fridgeDao().list().map { it.toDomain() }
+
+    suspend fun listDishesOnce(): List<Dish> =
+        db.dishDao().getAll().map { it.toDomain() }
+
+    suspend fun entriesForWeek(weekStart: LocalDate): List<MealEntry> =
+        db.mealDao().entriesFor(weekStart.toEpochDay()).map { it.toDomain() }
 
     suspend fun getMember(id: Long): Member? = db.memberDao().get(id)?.toDomain()
 
@@ -61,10 +65,17 @@ class MealRepository(private val db: MealDatabase) {
         seedMutex.withLock {
             if (seeded) return
             if (db.dishDao().count() == 0) {
-                db.insertSeed(WeekCalendar.thisWeekStart())
+                val howToCook = appContext?.let { ctx ->
+                    runCatching {
+                        com.jiating.caidan.data.howtocook.HowToCookImporter.loadRankedFromAssets(ctx)
+                            .map { com.jiating.caidan.data.howtocook.HowToCookImporter.toDish(it) }
+                    }.getOrDefault(emptyList())
+                }.orEmpty()
+                db.insertSeed(WeekCalendar.thisWeekStart(), howToCookDishes = howToCook)
             } else if (db.settingsDao().current() == null) {
                 db.settingsDao().upsert(AppSettings.Default.toEntity())
             }
+            db.seedFridgeIfEmpty()
             seeded = true
         }
     }
@@ -89,6 +100,20 @@ class MealRepository(private val db: MealDatabase) {
         db.dishDao().delete(id)
     }
 
+    /** 一键切换「会做 / 不会做」，立即写入 Room。 */
+    suspend fun updateDishStatus(id: Long, status: String) {
+        if (id == 0L) return
+        db.dishDao().updateStatus(id, com.jiating.caidan.domain.DishStatus.normalize(status))
+    }
+
+    suspend fun toggleDishStatus(id: Long): String? {
+        if (id == 0L) return null
+        val current = getDish(id) ?: return null
+        val next = com.jiating.caidan.domain.DishStatus.toggle(current.status)
+        updateDishStatus(id, next)
+        return next
+    }
+
     suspend fun saveMember(member: Member): Long {
         return if (member.id == 0L) {
             val sort = db.memberDao().maxSort() + 1
@@ -102,6 +127,33 @@ class MealRepository(private val db: MealDatabase) {
 
     suspend fun deleteMember(id: Long) {
         db.memberDao().delete(id)
+    }
+
+    suspend fun saveFridgeItem(item: FridgeItem): Long {
+        val trimmed = item.copy(
+            name = item.name.trim(),
+            unit = item.unit.ifBlank { "适量" },
+            amount = if (item.unit == "适量" || item.unit.isBlank()) null else item.amount,
+        )
+        require(trimmed.name.isNotBlank())
+        val existingByName = db.fridgeDao().findByName(trimmed.name)
+        val entity = trimmed.toEntity().let { row ->
+            when {
+                trimmed.id != 0L -> row.copy(id = trimmed.id)
+                existingByName != null -> row.copy(id = existingByName.id)
+                else -> row.copy(id = 0)
+            }
+        }
+        return if (entity.id == 0L) {
+            db.fridgeDao().insert(entity)
+        } else {
+            db.fridgeDao().update(entity)
+            entity.id
+        }
+    }
+
+    suspend fun deleteFridgeItem(id: Long) {
+        db.fridgeDao().delete(id)
     }
 
     suspend fun addMeal(date: LocalDate, meal: MealType, dishId: Long, servings: Int) {
@@ -145,68 +197,6 @@ class MealRepository(private val db: MealDatabase) {
         count
     }
 
-    suspend fun generateShopping(weekStart: LocalDate): GenerateResult = db.withTransaction {
-        val entries = db.mealDao().entriesFor(weekStart.toEpochDay())
-        if (entries.isEmpty()) return@withTransaction GenerateResult.EmptyWeek
-        val dishes = db.dishDao().getAll().map { it.toDomain() }.associateBy { it.id }
-        val plans = entries.mapNotNull { entry ->
-            val dish = dishes[entry.dishId] ?: return@mapNotNull null
-            PlannedDish(
-                dishName = dish.name,
-                recipeServings = dish.servings,
-                mealServings = entry.servings,
-                ingredients = dish.ingredients,
-            )
-        }
-        if (plans.isEmpty()) return@withTransaction GenerateResult.EmptyWeek
-        val drafts = ShoppingListBuilder.build(plans)
-        db.shoppingDao().replaceGenerated(
-            weekStart.toEpochDay(),
-            drafts.map { draft ->
-                ShoppingItemEntity(
-                    weekStart = weekStart.toEpochDay(),
-                    name = draft.name,
-                    amount = draft.amount,
-                    unit = draft.unit,
-                    category = draft.category,
-                    checked = false,
-                    manual = false,
-                    sourceDishes = draft.sourceDishes.pack(),
-                    alsoToTaste = draft.alsoToTaste,
-                )
-            },
-        )
-        GenerateResult.Done(drafts.size)
-    }
-
-    suspend fun setChecked(id: Long, checked: Boolean) {
-        db.shoppingDao().setChecked(id, checked)
-    }
-
-    suspend fun deleteShoppingItem(id: Long) {
-        db.shoppingDao().delete(id)
-    }
-
-    suspend fun clearChecked(weekStart: LocalDate) {
-        db.shoppingDao().deleteChecked(weekStart.toEpochDay())
-    }
-
-    suspend fun addManualItem(weekStart: LocalDate, name: String, amount: Double?, unit: String) {
-        val resolvedUnit = if (amount == null || unit == "适量") "适量" else unit
-        db.shoppingDao().insert(
-            ShoppingItemEntity(
-                weekStart = weekStart.toEpochDay(),
-                name = name.trim(),
-                amount = if (resolvedUnit == "适量") null else amount,
-                unit = resolvedUnit,
-                category = com.jiating.caidan.domain.IngredientCategories.of(name),
-                checked = false,
-                manual = true,
-                sourceDishes = "",
-            ),
-        )
-    }
-
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val current = currentSettings()
         db.settingsDao().upsert(transform(current).toEntity())
@@ -222,5 +212,21 @@ class MealRepository(private val db: MealDatabase) {
 
     suspend fun setTheme(theme: ThemeMode) {
         updateSettings { it.copy(theme = theme) }
+    }
+
+    suspend fun setMealRemindersEnabled(enabled: Boolean) {
+        updateSettings { it.copy(mealRemindersEnabled = enabled) }
+    }
+
+    suspend fun setBreakfastReminderEnabled(enabled: Boolean) {
+        updateSettings { it.copy(breakfastReminderEnabled = enabled) }
+    }
+
+    suspend fun setLunchReminderEnabled(enabled: Boolean) {
+        updateSettings { it.copy(lunchReminderEnabled = enabled) }
+    }
+
+    suspend fun setDinnerReminderEnabled(enabled: Boolean) {
+        updateSettings { it.copy(dinnerReminderEnabled = enabled) }
     }
 }

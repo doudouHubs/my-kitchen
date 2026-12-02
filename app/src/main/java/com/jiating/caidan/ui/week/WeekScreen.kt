@@ -101,11 +101,9 @@ fun WeekScreen(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     onOpenDish: (Long) -> Unit,
-    onOpenShopping: () -> Unit,
 ) {
     val viewModel = mealViewModel { WeekViewModel(it.repository, it.weekSelection) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val generating by viewModel.generating.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     var picker by remember { mutableStateOf<MealType?>(null) }
@@ -117,7 +115,6 @@ fun WeekScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is WeekEvent.Message -> snackbar.showSnackbar(event.message.text(context))
-                WeekEvent.OpenShopping -> onOpenShopping()
             }
         }
     }
@@ -136,7 +133,6 @@ fun WeekScreen(
             PageFrame(Modifier.padding(padding)) {
                 WeekBody(
                     state = state,
-                    generating = generating,
                     onShift = viewModel::shiftWeek,
                     onSelect = viewModel::selectDate,
                     onToday = viewModel::backToToday,
@@ -150,7 +146,6 @@ fun WeekScreen(
                     onOpenDish = onOpenDish,
                     onRemove = viewModel::removeEntry,
                     onServings = viewModel::setServings,
-                    onGenerate = viewModel::generateShopping,
                 )
             }
         }
@@ -245,7 +240,6 @@ private data class PendingAdd(
 @Composable
 private fun WeekBody(
     state: WeekUi,
-    generating: Boolean,
     onShift: (Long) -> Unit,
     onSelect: (java.time.LocalDate) -> Unit,
     onToday: () -> Unit,
@@ -255,7 +249,6 @@ private fun WeekBody(
     onOpenDish: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     onServings: (Long, Int) -> Unit,
-    onGenerate: () -> Unit,
 ) {
     val layout = rememberMenuLayout()
     val dishesById = state.dishes.associateBy { it.id }
@@ -267,7 +260,6 @@ private fun WeekBody(
             dishesById = dishesById,
             dayEntries = dayEntries,
             minutes = minutes,
-            generating = generating,
             onShift = onShift,
             onSelect = onSelect,
             onToday = onToday,
@@ -277,7 +269,6 @@ private fun WeekBody(
             onOpenDish = onOpenDish,
             onRemove = onRemove,
             onServings = onServings,
-            onGenerate = onGenerate,
         )
         return
     }
@@ -393,23 +384,6 @@ private fun WeekBody(
                 }
             }
         }
-        Button(
-            onClick = onGenerate,
-            enabled = !generating,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = pad, vertical = 12.dp),
-        ) {
-            if (generating) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(stringResource(R.string.week_generate))
-        }
     }
 }
 
@@ -419,7 +393,6 @@ private fun WeekSplit(
     dishesById: Map<Long, com.jiating.caidan.domain.Dish>,
     dayEntries: List<com.jiating.caidan.domain.MealEntry>,
     minutes: Int,
-    generating: Boolean,
     onShift: (Long) -> Unit,
     onSelect: (java.time.LocalDate) -> Unit,
     onToday: () -> Unit,
@@ -429,7 +402,6 @@ private fun WeekSplit(
     onOpenDish: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     onServings: (Long, Int) -> Unit,
-    onGenerate: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize()) {
         Column(
@@ -576,21 +548,6 @@ private fun WeekSplit(
                         )
                     }
                 }
-            }
-            Button(
-                onClick = onGenerate,
-                enabled = !generating,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                if (generating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(stringResource(R.string.week_generate))
             }
         }
     }

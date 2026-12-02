@@ -39,6 +39,9 @@ interface DishDao {
     @Update
     suspend fun update(dish: DishEntity)
 
+    @Query("UPDATE dishes SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String)
+
     @Query("DELETE FROM ingredients WHERE dishId = :dishId")
     suspend fun deleteIngredients(dishId: Long)
 
@@ -107,50 +110,6 @@ interface MemberDao {
 }
 
 @Dao
-abstract class ShoppingDao {
-    @Query("SELECT * FROM shopping_items WHERE weekStart = :weekStart")
-    abstract fun observe(weekStart: Long): Flow<List<ShoppingItemEntity>>
-
-    @Query("SELECT * FROM shopping_items WHERE weekStart = :weekStart")
-    abstract suspend fun listOnce(weekStart: Long): List<ShoppingItemEntity>
-
-    @Query("DELETE FROM shopping_items WHERE weekStart = :weekStart AND manual = 0")
-    abstract suspend fun deleteGenerated(weekStart: Long)
-
-    @Insert
-    abstract suspend fun insertAll(items: List<ShoppingItemEntity>)
-
-    @Insert
-    abstract suspend fun insert(item: ShoppingItemEntity): Long
-
-    @Query("UPDATE shopping_items SET checked = :checked WHERE id = :id")
-    abstract suspend fun setChecked(id: Long, checked: Boolean)
-
-    @Query("DELETE FROM shopping_items WHERE id = :id")
-    abstract suspend fun delete(id: Long)
-
-    @Query("DELETE FROM shopping_items WHERE weekStart = :weekStart AND checked = 1")
-    abstract suspend fun deleteChecked(weekStart: Long)
-
-    @Transaction
-    open suspend fun replaceGenerated(weekStart: Long, items: List<ShoppingItemEntity>) {
-        val previous = listOnce(weekStart)
-        val checkedKeys = previous
-            .filter { !it.manual && it.checked }
-            .map { it.name to it.unit }
-            .toSet()
-        deleteGenerated(weekStart)
-        if (items.isNotEmpty()) {
-            insertAll(
-                items.map { item ->
-                    item.copy(checked = (item.name to item.unit) in checkedKeys)
-                },
-            )
-        }
-    }
-}
-
-@Dao
 interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = 1")
     fun observe(): Flow<SettingsEntity?>
@@ -160,4 +119,31 @@ interface SettingsDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(settings: SettingsEntity)
+}
+
+@Dao
+interface FridgeDao {
+    @Query("SELECT * FROM fridge_items ORDER BY name")
+    fun observe(): Flow<List<FridgeItemEntity>>
+
+    @Query("SELECT * FROM fridge_items ORDER BY name")
+    suspend fun list(): List<FridgeItemEntity>
+
+    @Query("SELECT COUNT(*) FROM fridge_items")
+    suspend fun count(): Int
+
+    @Query("SELECT * FROM fridge_items WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): FridgeItemEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(items: List<FridgeItemEntity>)
+
+    @Insert
+    suspend fun insert(item: FridgeItemEntity): Long
+
+    @Update
+    suspend fun update(item: FridgeItemEntity)
+
+    @Query("DELETE FROM fridge_items WHERE id = :id")
+    suspend fun delete(id: Long)
 }

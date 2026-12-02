@@ -5,12 +5,15 @@ import android.util.Log
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.data.local.MealDatabase
 import com.jiating.caidan.domain.WeekSelection
+import com.jiating.caidan.notifications.MealReminderScheduler
+import com.jiating.caidan.notifications.NoOpFridgeExpiryReminderSource
+import com.jiating.caidan.notifications.FridgeExpiryReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 class AppContainer(context: android.content.Context) {
     val database: MealDatabase = MealDatabase.create(context)
-    val repository: MealRepository = MealRepository(database)
+    val repository: MealRepository = MealRepository(database, context.applicationContext)
     val weekSelection: WeekSelection = WeekSelection()
 }
 
@@ -24,9 +27,12 @@ class MealApplication : Application() {
         try {
             runBlocking(Dispatchers.IO) {
                 container.repository.seedIfNeeded()
+                val settings = container.repository.currentSettings()
+                MealReminderScheduler.syncAll(this@MealApplication, settings)
+                FridgeExpiryReminderScheduler.scheduleWhenReady(NoOpFridgeExpiryReminderSource())
             }
         } catch (error: Throwable) {
-            Log.e("MealApplication", "预置数据没有写入", error)
+            Log.e("MealApplication", "预置数据或本地推送调度失败", error)
         }
     }
 }

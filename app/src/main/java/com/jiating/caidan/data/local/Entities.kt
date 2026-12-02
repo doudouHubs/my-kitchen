@@ -15,6 +15,9 @@ data class DishEntity(
     val tags: String,
     val servings: Int,
     val note: String,
+    val status: String = "会做",
+    val imageUrl: String = "",
+    val videoUrl: String = "",
 )
 
 @Entity(
@@ -69,21 +72,17 @@ data class MemberEntity(
     val sortOrder: Int,
 )
 
+
 @Entity(
-    tableName = "shopping_items",
-    indices = [Index("weekStart")],
+    tableName = "fridge_items",
+    indices = [Index(value = ["name"], unique = true)],
 )
-data class ShoppingItemEntity(
+data class FridgeItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val weekStart: Long,
     val name: String,
     val amount: Double?,
     val unit: String,
-    val category: String,
-    val checked: Boolean,
-    val manual: Boolean,
-    val sourceDishes: String,
-    val alsoToTaste: Boolean = false,
+    val expiresOnEpochDay: Long?,
 )
 
 @Entity(tableName = "settings")
@@ -92,4 +91,8 @@ data class SettingsEntity(
     val familyName: String,
     val defaultServings: Int,
     val theme: String,
+    val mealRemindersEnabled: Boolean = true,
+    val breakfastReminderEnabled: Boolean = true,
+    val lunchReminderEnabled: Boolean = true,
+    val dinnerReminderEnabled: Boolean = true,
 )

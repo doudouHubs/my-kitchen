@@ -27,9 +27,6 @@ data class MenuLayout(
     val familyColumns: Int
         get() = if (widthClass == WindowWidthSizeClass.Compact) 1 else 2
 
-    val shoppingColumns: Int
-        get() = if (twoPane) 2 else 1
-
     val spreadDays: Boolean
         get() = widthClass != WindowWidthSizeClass.Compact
 }

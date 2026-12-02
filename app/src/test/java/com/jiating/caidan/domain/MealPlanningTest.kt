@@ -2,7 +2,6 @@ package com.jiating.caidan.domain
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,72 +91,9 @@ class MealPlanningTest {
         assertEquals(listOf(MealType.LUNCH, MealType.LUNCH), conflicts.map { it.meal })
     }
 
-    @Test
-    fun shoppingMergesScalesAndSkipsWater() {
-        val rice = Ingredient(0, "大米", 200.0, "克")
-        val water = Ingredient(0, "水", 260.0, "毫升")
-        val lines = ShoppingListBuilder.build(
-            listOf(
-                PlannedDish("米饭", 2, 3, listOf(rice, water)),
-                PlannedDish("米饭", 2, 3, listOf(rice)),
-            ),
-        )
-        assertEquals(listOf("大米"), lines.map { it.name })
-        assertEquals(600.0, lines.single().amount!!, 0.01)
-        assertEquals("克", lines.single().unit)
-        assertEquals(listOf("米饭"), lines.single().sourceDishes)
-    }
 
-    @Test
-    fun countUnitsRoundHalfUpAndSeasoningKeepsDecimals() {
-        val eggs = ShoppingListBuilder.build(
-            listOf(PlannedDish("番茄炒蛋", 2, 3, listOf(Ingredient(0, "鸡蛋", 3.0, "个")))),
-        ).single()
-        assertEquals(5.0, eggs.amount!!, 0.01)
-        val salt = ShoppingListBuilder.build(
-            listOf(
-                PlannedDish("A", 2, 3, listOf(Ingredient(0, "盐", 2.0, "克"))),
-                PlannedDish("B", 2, 3, listOf(Ingredient(0, "盐", 1.0, "克"))),
-            ),
-        ).single()
-        assertEquals(4.5, salt.amount!!, 0.01)
-        assertEquals("4.5克", Quantities.format(salt.amount, salt.unit))
-    }
 
-    @Test
-    fun appropriateAmountsCollapseAndUnitsStaySeparate() {
-        val scallion = ShoppingListBuilder.build(
-            listOf(
-                PlannedDish("蒸蛋羹", 2, 2, listOf(Ingredient(0, "小葱", null, "适量"))),
-                PlannedDish("紫菜蛋花汤", 2, 3, listOf(Ingredient(0, "小葱", null, "根"))),
-            ),
-        ).single { it.name == "小葱" }
-        assertNull(scallion.amount)
-        assertEquals("适量", scallion.unit)
-        assertEquals(listOf("蒸蛋羹", "紫菜蛋花汤"), scallion.sourceDishes)
 
-        val starch = ShoppingListBuilder.build(
-            listOf(
-                PlannedDish("A", 2, 2, listOf(Ingredient(0, "淀粉", 5.0, "克"))),
-                PlannedDish("B", 2, 2, listOf(Ingredient(0, "淀粉", 1.0, "勺"))),
-            ),
-        )
-        assertEquals(2, starch.size)
-    }
-
-    @Test
-    fun countAndToTasteShareOneRow() {
-        val line = ShoppingListBuilder.build(
-            listOf(
-                PlannedDish("红烧肉", 2, 2, listOf(Ingredient(0, "小葱", 2.0, "根"))),
-                PlannedDish("蒸蛋羹", 2, 2, listOf(Ingredient(0, "小葱", null, "适量"))),
-            ),
-        ).single { it.name == "小葱" }
-        assertEquals(2.0, line.amount!!, 0.01)
-        assertEquals("根", line.unit)
-        assertTrue(line.alsoToTaste)
-        assertEquals(listOf("红烧肉", "蒸蛋羹"), line.sourceDishes)
-    }
 
     @Test
     fun ingredientCategoriesDoNotConfusePeanutsWithRiceOrEggsWithMeat() {

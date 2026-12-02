@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +37,8 @@ import com.jiating.caidan.R
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.ThemeMode
+import com.jiating.caidan.notifications.MealReminderScheduler
+import com.jiating.caidan.notifications.RememberNotificationPermissionRequest
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.layout.rememberMenuLayout
@@ -65,6 +69,22 @@ class SettingsViewModel(private val repository: MealRepository) : ViewModel() {
     fun setTheme(theme: ThemeMode) {
         viewModelScope.launch { repository.setTheme(theme) }
     }
+
+    fun setMealRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setMealRemindersEnabled(enabled) }
+    }
+
+    fun setBreakfastReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setBreakfastReminderEnabled(enabled) }
+    }
+
+    fun setLunchReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setLunchReminderEnabled(enabled) }
+    }
+
+    fun setDinnerReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setDinnerReminderEnabled(enabled) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,7 +92,9 @@ class SettingsViewModel(private val repository: MealRepository) : ViewModel() {
 fun SettingsScreen(onNavigate: (String) -> Unit) {
     val viewModel = mealViewModel { SettingsViewModel(it.repository) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var name by remember { mutableStateOf<String?>(null) }
+    var askPermission by remember { mutableStateOf(false) }
     val shownName = name ?: settings.familyName
     LaunchedEffect(shownName) {
         if (name != null && shownName.isNotBlank()) {
@@ -80,6 +102,18 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             viewModel.setFamilyName(shownName)
         }
     }
+    LaunchedEffect(settings) {
+        MealReminderScheduler.syncAll(context, settings)
+    }
+    RememberNotificationPermissionRequest(
+        enabled = askPermission || settings.mealRemindersEnabled,
+        onResult = { granted ->
+            askPermission = false
+            if (!granted && settings.mealRemindersEnabled) {
+                viewModel.setMealRemindersEnabled(false)
+            }
+        },
+    )
     TopLevelScaffold(
         currentRoute = TopDestination.SETTINGS.route,
         onNavigate = onNavigate,
@@ -100,6 +134,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         FamilySettingsCard(shownName, { name = it }, settings, viewModel)
+                        NotificationSettingsCard(settings, viewModel) { askPermission = true }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         ThemeSettingsCard(settings, viewModel)
@@ -114,6 +149,7 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 FamilySettingsCard(shownName, { name = it }, settings, viewModel)
+                NotificationSettingsCard(settings, viewModel) { askPermission = true }
                 ThemeSettingsCard(settings, viewModel)
                 AboutCard()
             }
@@ -160,6 +196,79 @@ private fun FamilySettingsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun NotificationSettingsCard(
+    settings: AppSettings,
+    viewModel: SettingsViewModel,
+    onNeedPermission: () -> Unit,
+) {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle(stringResource(R.string.settings_notifications))
+            Text(
+                stringResource(R.string.settings_notifications_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ReminderSwitchRow(
+                label = stringResource(R.string.settings_notifications_master),
+                checked = settings.mealRemindersEnabled,
+                onChecked = { enabled ->
+                    if (enabled) onNeedPermission()
+                    viewModel.setMealRemindersEnabled(enabled)
+                },
+            )
+            ReminderSwitchRow(
+                label = stringResource(R.string.settings_notifications_breakfast),
+                checked = settings.breakfastReminderEnabled,
+                enabled = settings.mealRemindersEnabled,
+                onChecked = viewModel::setBreakfastReminderEnabled,
+            )
+            ReminderSwitchRow(
+                label = stringResource(R.string.settings_notifications_lunch),
+                checked = settings.lunchReminderEnabled,
+                enabled = settings.mealRemindersEnabled,
+                onChecked = viewModel::setLunchReminderEnabled,
+            )
+            ReminderSwitchRow(
+                label = stringResource(R.string.settings_notifications_dinner),
+                checked = settings.dinnerReminderEnabled,
+                enabled = settings.mealRemindersEnabled,
+                onChecked = viewModel::setDinnerReminderEnabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReminderSwitchRow(
+    label: String,
+    checked: Boolean,
+    onChecked: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        Switch(
+            checked = checked && enabled,
+            onCheckedChange = onChecked,
+            enabled = enabled,
+        )
     }
 }
 

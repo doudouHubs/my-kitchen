@@ -2,18 +2,18 @@ package com.jiating.caidan.data
 
 import com.jiating.caidan.data.local.DishEntity
 import com.jiating.caidan.data.local.DishWithIngredients
+import com.jiating.caidan.data.local.FridgeItemEntity
 import com.jiating.caidan.data.local.IngredientEntity
 import com.jiating.caidan.data.local.MealEntryEntity
 import com.jiating.caidan.data.local.MemberEntity
 import com.jiating.caidan.data.local.SettingsEntity
-import com.jiating.caidan.data.local.ShoppingItemEntity
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.Ingredient
 import com.jiating.caidan.domain.MealEntry
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.Member
-import com.jiating.caidan.domain.ShoppingItem
 import com.jiating.caidan.domain.ThemeMode
 import java.time.LocalDate
 
@@ -35,6 +35,9 @@ internal fun DishWithIngredients.toDomain(): Dish {
         servings = dish.servings,
         note = dish.note,
         ingredients = ingredients.sortedBy { it.sortOrder }.map { it.toDomain() },
+        status = com.jiating.caidan.domain.DishStatus.normalize(dish.status),
+        imageUrl = dish.imageUrl,
+        videoUrl = dish.videoUrl,
     )
 }
 
@@ -57,6 +60,9 @@ internal fun Dish.toEntity(): DishEntity {
         tags = tags.pack(),
         servings = servings.coerceAtLeast(1),
         note = note,
+        status = com.jiating.caidan.domain.DishStatus.normalize(status),
+        imageUrl = imageUrl,
+        videoUrl = videoUrl,
     )
 }
 
@@ -103,26 +109,16 @@ internal fun Member.toEntity(sortOrder: Int): MemberEntity {
     )
 }
 
-internal fun ShoppingItemEntity.toDomain(): ShoppingItem {
-    return ShoppingItem(
-        id = id,
-        weekStart = LocalDate.ofEpochDay(weekStart),
-        name = name,
-        amount = amount,
-        unit = unit,
-        category = category,
-        checked = checked,
-        manual = manual,
-        sourceDishes = sourceDishes.unpack(),
-        alsoToTaste = alsoToTaste,
-    )
-}
 
 internal fun SettingsEntity.toDomain(): AppSettings {
     return AppSettings(
         familyName = familyName.ifBlank { AppSettings.Default.familyName },
         defaultServings = defaultServings.coerceIn(1, 12),
         theme = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.SYSTEM,
+        mealRemindersEnabled = mealRemindersEnabled,
+        breakfastReminderEnabled = breakfastReminderEnabled,
+        lunchReminderEnabled = lunchReminderEnabled,
+        dinnerReminderEnabled = dinnerReminderEnabled,
     )
 }
 
@@ -132,5 +128,27 @@ internal fun AppSettings.toEntity(): SettingsEntity {
         familyName = familyName.trim().ifBlank { AppSettings.Default.familyName },
         defaultServings = defaultServings.coerceIn(1, 12),
         theme = theme.name,
+        mealRemindersEnabled = mealRemindersEnabled,
+        breakfastReminderEnabled = breakfastReminderEnabled,
+        lunchReminderEnabled = lunchReminderEnabled,
+        dinnerReminderEnabled = dinnerReminderEnabled,
     )
 }
+
+internal fun FridgeItemEntity.toDomain(): FridgeItem =
+    FridgeItem(
+        id = id,
+        name = name,
+        amount = amount,
+        unit = unit,
+        expiresOnEpochDay = expiresOnEpochDay,
+    )
+
+internal fun FridgeItem.toEntity(): FridgeItemEntity =
+    FridgeItemEntity(
+        id = id,
+        name = name.trim(),
+        amount = amount,
+        unit = unit.ifBlank { "适量" },
+        expiresOnEpochDay = expiresOnEpochDay,
+    )

@@ -1,20 +1,27 @@
 package com.jiating.caidan.data
 
 import androidx.room.withTransaction
+import com.jiating.caidan.data.local.FridgeItemEntity
 import com.jiating.caidan.data.local.IngredientEntity
 import com.jiating.caidan.data.local.MealDatabase
 import com.jiating.caidan.data.local.MealEntryEntity
 import com.jiating.caidan.data.local.MemberEntity
 import com.jiating.caidan.domain.AppSettings
+import com.jiating.caidan.domain.Dish
+import com.jiating.caidan.domain.DishStatus
 import com.jiating.caidan.domain.MealType
 import com.jiating.caidan.domain.ThemeMode
 import java.time.LocalDate
 
 /**
- * 第一次打开时写入一份能直接用的家常菜单：菜谱、三位家人，以及本周示例安排。
+ * 第一次打开时写入一份能直接用的家常菜单：优先导入 HowToCook 下饭菜，
+ * 再补本地示例菜、三位家人，以及本周示例安排。
  * 菜谱按 2 人份写，示例菜单按 3 人份排，生成采购清单时能看到用量被放大。
  */
-internal suspend fun MealDatabase.insertSeed(weekStart: LocalDate) {
+internal suspend fun MealDatabase.insertSeed(
+    weekStart: LocalDate,
+    howToCookDishes: List<Dish> = emptyList(),
+) {
     withTransaction {
         settingsDao().upsert(
             AppSettings(
@@ -24,7 +31,37 @@ internal suspend fun MealDatabase.insertSeed(weekStart: LocalDate) {
             ).toEntity(),
         )
         val ids = linkedMapOf<String, Long>()
+
+        // HowToCook 已按下饭分数排好序；前几道常见下饭菜标成「会做」方便示例菜单。
+        val canCookNames = setOf(
+            "简易红烧肉", "红烧肉", "鱼香茄子", "西红柿炒鸡蛋", "回锅肉",
+            "鱼香肉丝", "宫保鸡丁", "麻婆豆腐", "红烧茄子", "糖醋排骨", "可乐鸡翅",
+        )
+        howToCookDishes.forEach { dish ->
+            val status = if (dish.name in canCookNames) DishStatus.CAN_COOK else dish.status
+            val toSave = dish.copy(status = status)
+            val dishId = dishDao().insert(toSave.toEntity())
+            dishDao().insertIngredients(
+                toSave.ingredients.mapIndexed { index, ingredient ->
+                    IngredientEntity(
+                        dishId = dishId,
+                        name = ingredient.name,
+                        amount = ingredient.amount,
+                        unit = ingredient.unit,
+                        sortOrder = index,
+                    )
+                },
+            )
+            ids[toSave.name] = dishId
+            // 别名：示例菜单仍可用「番茄炒蛋 / 红烧肉」
+            when (toSave.name) {
+                "西红柿炒鸡蛋" -> ids["番茄炒蛋"] = dishId
+                "简易红烧肉" -> ids["红烧肉"] = dishId
+            }
+        }
+
         seedDishes.forEach { dish ->
+            if (ids.containsKey(dish.name)) return@forEach
             val dishId = dishDao().insert(dish.toEntity())
             dishDao().insertIngredients(
                 dish.ingredients.mapIndexed { index, ingredient ->
@@ -78,8 +115,74 @@ internal suspend fun MealDatabase.insertSeed(weekStart: LocalDate) {
                 )
             }
         }
+        seedFridgeIfEmpty()
     }
 }
+
+/** 冰箱为空时写入常见家常食材，便于推送按库存匹配菜谱。 */
+internal suspend fun MealDatabase.seedFridgeIfEmpty() {
+    if (fridgeDao().count() > 0) return
+    val today = LocalDate.now().toEpochDay()
+    fridgeDao().upsertAll(
+        seedFridgeItems.map { item ->
+            FridgeItemEntity(
+                name = item.name,
+                amount = item.amount,
+                unit = item.unit,
+                expiresOnEpochDay = item.daysUntilExpiry?.let { today + it },
+            )
+        },
+    )
+}
+
+private data class FridgeSeed(
+    val name: String,
+    val amount: Double?,
+    val unit: String,
+    val daysUntilExpiry: Long?,
+)
+
+private val seedFridgeItems = listOf(
+    FridgeSeed("鸡蛋", 10.0, "个", 12),
+    FridgeSeed("番茄", 4.0, "个", 5),
+    FridgeSeed("小葱", 3.0, "根", 4),
+    FridgeSeed("大米", 2000.0, "克", null),
+    FridgeSeed("五花肉", 400.0, "克", 3),
+    FridgeSeed("鸡胸肉", 300.0, "克", 3),
+    FridgeSeed("嫩豆腐", 1.0, "块", 4),
+    FridgeSeed("西兰花", 1.0, "颗", 4),
+    FridgeSeed("黄瓜", 3.0, "根", 6),
+    FridgeSeed("土豆", 3.0, "个", 10),
+    FridgeSeed("胡萝卜", 2.0, "根", 8),
+    FridgeSeed("青椒", 2.0, "个", 5),
+    FridgeSeed("蒜", 8.0, "瓣", 14),
+    FridgeSeed("姜", 1.0, "块", 14),
+    FridgeSeed("大葱", 2.0, "根", 6),
+    FridgeSeed("花生米", 100.0, "克", null),
+    FridgeSeed("紫菜", 1.0, "包", null),
+    FridgeSeed("干木耳", 20.0, "克", null),
+    FridgeSeed("排骨", 500.0, "克", 3),
+    FridgeSeed("牛腩", 400.0, "克", 3),
+    FridgeSeed("猪里脊", 250.0, "克", 3),
+    FridgeSeed("隔夜米饭", 300.0, "克", 2),
+    FridgeSeed("牛肉末", 100.0, "克", 2),
+    FridgeSeed("洋葱", 1.0, "个", 7),
+    FridgeSeed("盐", null, "适量", null),
+    FridgeSeed("生抽", null, "适量", null),
+    FridgeSeed("老抽", null, "适量", null),
+    FridgeSeed("香醋", null, "适量", null),
+    FridgeSeed("料酒", null, "适量", null),
+    FridgeSeed("食用油", null, "适量", null),
+    FridgeSeed("香油", null, "适量", null),
+    FridgeSeed("白糖", null, "适量", null),
+    FridgeSeed("冰糖", 50.0, "克", null),
+    FridgeSeed("淀粉", null, "适量", null),
+    FridgeSeed("干辣椒", 20.0, "个", null),
+    FridgeSeed("花椒", null, "适量", null),
+    FridgeSeed("郫县豆瓣酱", null, "适量", null),
+    FridgeSeed("泡椒", 30.0, "克", 10),
+    FridgeSeed("八角", 5.0, "颗", null),
+)
 
 private data class IngredientSeed(val name: String, val amount: Double?, val unit: String)
 
@@ -103,6 +206,9 @@ private fun DishSeed.toEntity() = com.jiating.caidan.data.local.DishEntity(
     tags = tags.pack(),
     servings = 2,
     note = note,
+    status = "会做",
+    imageUrl = "",
+    videoUrl = "",
 )
 
 private fun d(

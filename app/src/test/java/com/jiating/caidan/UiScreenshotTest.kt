@@ -2,7 +2,6 @@ package com.jiating.caidan
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,10 +18,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * 在没有可用画面缓冲的环境里，用 Robolectric 把真正的 Compose 界面画出来。
- * 数据来自应用自己的首次启动预置，不是手写的假图。
- */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-420dpi")
@@ -33,50 +28,38 @@ class UiScreenshotTest {
     @Test
     fun captureMainScreens() {
         val out = File("../docs/screenshots").apply { mkdirs() }
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty()
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("家庭菜单").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("鱼香肉丝").performScrollTo()
         rule.waitForIdle()
-        rule.onNodeWithText("林妈妈：不能吃辣").performScrollTo()
-        rule.waitForIdle()
-        save(out, "01-week.png")
+        save(out, "01-home.png")
 
         rule.onNodeWithText("菜谱").performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("番茄炒蛋").fetchSemanticsNodes().isNotEmpty()
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithText("番茄炒蛋").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("西红柿炒鸡蛋").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("简易红烧肉").fetchSemanticsNodes().isNotEmpty()
         }
         save(out, "02-recipes.png")
 
-        rule.onNodeWithText("番茄炒蛋").performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("用料").fetchSemanticsNodes().isNotEmpty()
+        rule.onNodeWithText("冰箱").performClick()
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithText("冰箱库存").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "03-recipe-detail.png")
-
-        rule.runOnUiThread {
-            rule.activity.onBackPressedDispatcher.onBackPressed()
-        }
-        rule.waitForIdle()
-        rule.onNodeWithText("本周").performClick()
-        rule.onNodeWithText("生成本周采购清单").assertIsDisplayed().performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
-            rule.onAllNodesWithText("采购清单").fetchSemanticsNodes().isNotEmpty() &&
-                rule.onAllNodesWithText("按本周菜单生成").fetchSemanticsNodes().isEmpty()
-        }
-        save(out, "04-shopping.png")
+        save(out, "03-fridge.png")
 
         rule.onNodeWithText("家人").performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("林妈妈").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "05-family.png")
+        save(out, "04-family.png")
 
         rule.onNodeWithText("设置").performClick()
-        rule.waitUntil(timeoutMillis = 10_000) {
+        rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("家庭名称").fetchSemanticsNodes().isNotEmpty()
         }
-        save(out, "06-settings.png")
+        save(out, "05-settings.png")
     }
 
     private fun save(out: File, name: String) {

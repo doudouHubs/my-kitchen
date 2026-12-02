@@ -4,9 +4,26 @@
 
     <string name="nav_week">首页</string>
     <string name="nav_dishes">菜谱</string>
-    <string name="nav_shopping">采购</string>
+    <string name="nav_fridge">冰箱</string>
     <string name="nav_family">家人</string>
     <string name="nav_settings">设置</string>
+
+    <string name="fridge_title">冰箱库存</string>
+    <string name="fridge_count">共 %1$d 种食材</string>
+    <string name="fridge_loading">正在读取冰箱…</string>
+    <string name="fridge_empty_title">冰箱还是空的</string>
+    <string name="fridge_empty_body">把家里已有的食材记进来，推送和做饭会按库存来推荐。</string>
+    <string name="fridge_add">添加食材</string>
+    <string name="fridge_add_title">添加食材</string>
+    <string name="fridge_edit_title">编辑食材</string>
+    <string name="fridge_edit">编辑</string>
+    <string name="fridge_delete">删除</string>
+    <string name="fridge_name">名称</string>
+    <string name="fridge_name_error">请填写名称</string>
+    <string name="fridge_unit">单位</string>
+    <string name="fridge_amount_label">数量：%1$s</string>
+    <string name="fridge_amount_to_taste">这味按「适量」记录，不用滑动数量。</string>
+    <string name="fridge_save">保存</string>
 
     <string name="home_eyebrow">家庭菜单</string>
     <string name="home_title">%1$s</string>
@@ -133,6 +150,11 @@
     <string name="dish_discard_confirm">丢掉</string>
     <string name="dish_library_conflict">忌口：%1$s</string>
     <string name="dish_search_empty">没有找到和「%1$s」相关的菜</string>
+    <string name="dish_status">掌握状态</string>
+    <string name="dish_status_help">点一下在「会做」和「不会做」之间切换，立刻保存。推送会优先推荐会做的菜。</string>
+    <string name="dish_status_can_cook">会做</string>
+    <string name="dish_status_cannot_cook">不会做</string>
+    <string name="cd_toggle_dish_status">切换掌握状态</string>
 
     <string name="family_title">家人</string>
     <string name="family_empty_title">还没有家人</string>
@@ -186,6 +208,24 @@
     <string name="settings_family_help">会显示在本周菜单的标题上。</string>
     <string name="settings_servings">默认用餐人数</string>
     <string name="settings_servings_help">新加到菜单里的菜，会先按这个人数计算。</string>
+    <string name="settings_notifications">用餐提醒</string>
+    <string name="settings_notifications_help">按早午晚三段本地提醒。先按冰箱食材匹配，再优先推荐家里标成「会做」的菜，通知里也会标出会做。</string>
+    <string name="settings_notifications_master">开启用餐提醒</string>
+    <string name="settings_notifications_breakfast">早餐提醒 · 约 7:30</string>
+    <string name="settings_notifications_lunch">午餐提醒 · 约 11:45</string>
+    <string name="settings_notifications_dinner">晚餐提醒 · 约 17:45</string>
+
+    <string name="notify_channel_meals">用餐提醒</string>
+    <string name="notify_channel_meals_desc">早餐、午餐、晚餐的本地菜单提醒</string>
+    <string name="notify_channel_fridge">冰箱临期</string>
+    <string name="notify_channel_fridge_desc">冰箱食材临近保质期时的本地提醒（预留）</string>
+    <string name="notify_breakfast_title">早餐吃什么</string>
+    <string name="notify_lunch_title">午餐吃什么</string>
+    <string name="notify_dinner_title">晚餐吃什么</string>
+    <string name="notify_title_with_can_cook">%1$s · 含会做</string>
+    <string name="notify_meal_body">今天可以做：%1$s</string>
+    <string name="notify_meal_empty">今天的%1$s还没安排，也暂未匹配到冰箱能做的菜。</string>
+
     <string name="settings_theme">外观</string>
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>

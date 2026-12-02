@@ -3,7 +3,6 @@ package com.jiating.caidan.ui.week
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jiating.caidan.data.CopyWeekResult
-import com.jiating.caidan.data.GenerateResult
 import com.jiating.caidan.data.MealRepository
 import com.jiating.caidan.domain.Dish
 import com.jiating.caidan.domain.MealEntry
@@ -38,7 +37,6 @@ data class WeekUi(
 
 sealed interface WeekEvent {
     data class Message(val message: UserMessage) : WeekEvent
-    data object OpenShopping : WeekEvent
 }
 
 class WeekViewModel(
@@ -48,8 +46,6 @@ class WeekViewModel(
     private val pickedDay = MutableStateFlow<Long?>(null)
     private val _events = MutableSharedFlow<WeekEvent>(extraBufferCapacity = 1)
     val events = _events.asSharedFlow()
-    private val _generating = MutableStateFlow(false)
-    val generating = _generating
 
     val ui = weekSelection.weekStart.flatMapLatest { start ->
         combine(
@@ -120,21 +116,6 @@ class WeekViewModel(
             val removed = repository.clearWeek(weekSelection.current())
             val message = if (removed == 0) UserMessage.WeekAlreadyEmpty else UserMessage.WeekCleared
             _events.emit(WeekEvent.Message(message))
-        }
-    }
-
-    fun generateShopping() {
-        if (_generating.value) return
-        viewModelScope.launch {
-            _generating.value = true
-            try {
-                when (repository.generateShopping(weekSelection.current())) {
-                    GenerateResult.EmptyWeek -> _events.emit(WeekEvent.Message(UserMessage.WeekHasNoMeals))
-                    is GenerateResult.Done -> _events.emit(WeekEvent.OpenShopping)
-                }
-            } finally {
-                _generating.value = false
-            }
         }
     }
 

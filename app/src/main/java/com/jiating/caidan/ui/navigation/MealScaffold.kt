@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -36,7 +36,7 @@ enum class TopDestination(
 ) {
     WEEK("week", R.string.nav_week, Icons.Filled.Restaurant),
     DISHES("dishes", R.string.nav_dishes, Icons.Filled.MenuBook),
-    SHOPPING("shopping", R.string.nav_shopping, Icons.Filled.ShoppingCart),
+    FRIDGE("fridge", R.string.nav_fridge, Icons.Filled.Kitchen),
     FAMILY("family", R.string.nav_family, Icons.Filled.Groups),
     SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings),
 }
