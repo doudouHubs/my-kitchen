@@ -83,6 +83,7 @@ data class ShoppingItemEntity(
     val checked: Boolean,
     val manual: Boolean,
     val sourceDishes: String,
+    val alsoToTaste: Boolean = false,
 )
 
 @Entity(tableName = "settings")

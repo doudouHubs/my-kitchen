@@ -15,6 +15,7 @@ data class ShoppingDraft(
     val unit: String,
     val category: String,
     val sourceDishes: List<String>,
+    val alsoToTaste: Boolean = false,
 )
 
 object IngredientCategories {
@@ -72,12 +73,39 @@ object ShoppingListBuilder {
                 accumulator.add(scaled, plan.dishName)
             }
         }
-        return grouped.values.map { it.toDraft() }.sortedWith(
+        return mergeToTaste(grouped.values.map { it.toDraft() }).sortedWith(
             compareBy(
                 { IngredientCategories.order.indexOf(it.category).let { index -> if (index < 0) 99 else index } },
                 { it.name },
             ),
         )
+    }
+
+    /**
+     * 同一食材如果一道菜写了数量、另一道只写「适量」，合成一行，避免采购清单里出现两条小葱。
+     * 数量单位不止一种时不硬合，免得把「克」和「勺」加在一起。
+     */
+    private fun mergeToTaste(items: List<ShoppingDraft>): List<ShoppingDraft> {
+        val byName = items.groupBy { it.name }
+        val merged = mutableListOf<ShoppingDraft>()
+        val emitted = mutableSetOf<String>()
+        for (item in items) {
+            if (item.name in emitted) continue
+            val rows = byName.getValue(item.name)
+            val taste = rows.filter { it.unit == "适量" || it.amount == null }
+            val numeric = rows.filter { it.unit != "适量" && it.amount != null }
+            if (taste.isNotEmpty() && numeric.size == 1) {
+                val base = numeric.single()
+                merged += base.copy(
+                    alsoToTaste = true,
+                    sourceDishes = (base.sourceDishes + taste.flatMap { it.sourceDishes }).distinct(),
+                )
+            } else {
+                merged += rows
+            }
+            emitted += item.name
+        }
+        return merged
     }
 
     private fun scale(amount: Double, factor: Double, unit: String): Double {

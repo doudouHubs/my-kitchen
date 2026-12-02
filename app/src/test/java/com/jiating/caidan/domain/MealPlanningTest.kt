@@ -146,6 +146,20 @@ class MealPlanningTest {
     }
 
     @Test
+    fun countAndToTasteShareOneRow() {
+        val line = ShoppingListBuilder.build(
+            listOf(
+                PlannedDish("红烧肉", 2, 2, listOf(Ingredient(0, "小葱", 2.0, "根"))),
+                PlannedDish("蒸蛋羹", 2, 2, listOf(Ingredient(0, "小葱", null, "适量"))),
+            ),
+        ).single { it.name == "小葱" }
+        assertEquals(2.0, line.amount!!, 0.01)
+        assertEquals("根", line.unit)
+        assertTrue(line.alsoToTaste)
+        assertEquals(listOf("红烧肉", "蒸蛋羹"), line.sourceDishes)
+    }
+
+    @Test
     fun ingredientCategoriesDoNotConfusePeanutsWithRiceOrEggsWithMeat() {
         assertEquals(IngredientCategories.DRY, IngredientCategories.of("花生米"))
         assertEquals(IngredientCategories.EGG_DAIRY, IngredientCategories.of("鸡蛋"))

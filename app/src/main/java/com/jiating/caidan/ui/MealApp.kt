@@ -55,7 +55,11 @@ fun MealApp() {
         }
         composable(Routes.DISH_EDITOR) { entry ->
             val id = entry.arguments?.getString("dishId")?.toLongOrNull() ?: 0L
-            DishEditorScreen(dishId = id, onBack = { navController.popBackStack() })
+            DishEditorScreen(
+                dishId = id,
+                onBack = { navController.popBackStack() },
+                onNavigate = { navController.switchTab(it) },
+            )
         }
         composable(Routes.MEMBER_EDITOR) { entry ->
             val id = entry.arguments?.getString("memberId")?.toLongOrNull() ?: 0L

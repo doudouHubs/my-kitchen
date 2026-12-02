@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
@@ -79,6 +82,7 @@ import com.jiating.caidan.domain.display
 import com.jiating.caidan.domain.filterDishes
 import com.jiating.caidan.domain.summarizeConflicts
 import com.jiating.caidan.ui.TopLevelScaffold
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
@@ -250,11 +254,33 @@ private fun WeekBody(
     onServings: (Long, Int) -> Unit,
     onGenerate: () -> Unit,
 ) {
+    val layout = rememberMenuLayout()
     val dishesById = state.dishes.associateBy { it.id }
     val dayEntries = state.entries.filter { it.dayOfWeek == state.selectedDate.dayOfWeek.value }
     val minutes = dayEntries.sumOf { dishesById[it.dishId]?.timeMinutes ?: 0 }
+    if (layout.twoPane) {
+        WeekSplit(
+            state = state,
+            dishesById = dishesById,
+            dayEntries = dayEntries,
+            minutes = minutes,
+            generating = generating,
+            onShift = onShift,
+            onSelect = onSelect,
+            onToday = onToday,
+            onCopy = onCopy,
+            onClear = onClear,
+            onAdd = onAdd,
+            onOpenDish = onOpenDish,
+            onRemove = onRemove,
+            onServings = onServings,
+            onGenerate = onGenerate,
+        )
+        return
+    }
+    val pad = layout.pagePadding
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = pad, vertical = 12.dp)) {
             Text(
                 text = state.familyName,
                 style = MaterialTheme.typography.headlineMedium,
@@ -291,10 +317,11 @@ private fun WeekBody(
             planned = state.entries.map { it.dayOfWeek }.toSet(),
             conflictDays = state.conflicts.map { it.dayOfWeek }.toSet(),
             onSelect = onSelect,
+            spread = layout.spreadDays,
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = pad, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { ConflictBanner(state) }
@@ -368,7 +395,7 @@ private fun WeekBody(
             enabled = !generating,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = pad, vertical = 12.dp),
         ) {
             if (generating) {
                 CircularProgressIndicator(
@@ -384,6 +411,189 @@ private fun WeekBody(
 }
 
 @Composable
+private fun WeekSplit(
+    state: WeekUi,
+    dishesById: Map<Long, com.jiating.caidan.domain.Dish>,
+    dayEntries: List<com.jiating.caidan.domain.MealEntry>,
+    minutes: Int,
+    generating: Boolean,
+    onShift: (Long) -> Unit,
+    onSelect: (java.time.LocalDate) -> Unit,
+    onToday: () -> Unit,
+    onCopy: () -> Unit,
+    onClear: () -> Unit,
+    onAdd: (MealType) -> Unit,
+    onOpenDish: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    onServings: (Long, Int) -> Unit,
+    onGenerate: () -> Unit,
+) {
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(0.36f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = state.familyName,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = WeekCalendar.formatRange(state.weekStart),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.week_arranged, state.entries.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onShift(-1) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_prev_week))
+                }
+                IconButton(onClick = { onShift(1) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_week))
+                }
+                TextButton(onClick = onCopy) { Text(stringResource(R.string.week_copy)) }
+                TextButton(onClick = onClear) { Text(stringResource(R.string.week_clear)) }
+            }
+            if (state.selectedDate != state.today || WeekCalendar.mondayOf(state.today) != state.weekStart) {
+                TextButton(onClick = onToday) { Text(stringResource(R.string.week_back_today)) }
+            }
+            WeekCalendar.daysOf(state.weekStart).forEach { date ->
+                val planned = state.entries.any { it.dayOfWeek == date.dayOfWeek.value }
+                val conflict = state.conflicts.any { it.dayOfWeek == date.dayOfWeek.value }
+                val isSelected = date == state.selectedDate
+                val label = buildString {
+                    append(WeekCalendar.weekdayFull(date))
+                    append(" ")
+                    append(WeekCalendar.formatMonthDay(date))
+                    if (date == state.today) append(" · 今天")
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerLow,
+                        )
+                        .clickable(role = Role.Button) { onSelect(date) }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    if (conflict) {
+                        Icon(
+                            Icons.Filled.Warning,
+                            contentDescription = stringResource(R.string.cd_conflict),
+                            tint = LocalMealPalette.current.warning,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else if (planned) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
+                }
+            }
+        }
+        androidx.compose.material3.VerticalDivider()
+        Column(Modifier.weight(0.64f).fillMaxHeight()) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item { ConflictBanner(state) }
+                item {
+                    val title = buildString {
+                        append(WeekCalendar.weekdayFull(state.selectedDate))
+                        append(" · ")
+                        append(WeekCalendar.formatMonthDay(state.selectedDate))
+                        if (state.selectedDate == state.today) append(" · 今天")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
+                        if (minutes > 0) {
+                            Text(
+                                stringResource(R.string.week_minutes, minutes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                if (dayEntries.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.week_empty_day),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                val mainMeals = listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER)
+                for (meal in mainMeals) {
+                    item(key = meal.name) {
+                        MealSection(
+                            meal = meal,
+                            entries = dayEntries.filter { it.mealType == meal },
+                            dishesById = dishesById,
+                            members = state.members,
+                            onAdd = { onAdd(meal) },
+                            onOpenDish = onOpenDish,
+                            onRemove = onRemove,
+                            onServings = onServings,
+                        )
+                    }
+                }
+                item {
+                    val snacks = dayEntries.filter { it.mealType == MealType.SNACK }
+                    if (snacks.isEmpty()) {
+                        TextButton(onClick = { onAdd(MealType.SNACK) }) { Text(stringResource(R.string.week_add_snack)) }
+                    } else {
+                        MealSection(
+                            meal = MealType.SNACK,
+                            entries = snacks,
+                            dishesById = dishesById,
+                            members = state.members,
+                            onAdd = { onAdd(MealType.SNACK) },
+                            onOpenDish = onOpenDish,
+                            onRemove = onRemove,
+                            onServings = onServings,
+                        )
+                    }
+                }
+            }
+            Button(
+                onClick = onGenerate,
+                enabled = !generating,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                if (generating) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(R.string.week_generate))
+            }
+        }
+    }
+}
+
+@Composable
 private fun DayStrip(
     weekStart: java.time.LocalDate,
     selected: java.time.LocalDate,
@@ -391,11 +601,12 @@ private fun DayStrip(
     planned: Set<Int>,
     conflictDays: Set<Int>,
     onSelect: (java.time.LocalDate) -> Unit,
+    spread: Boolean,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .then(if (spread) Modifier else Modifier.horizontalScroll(rememberScrollState()))
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -423,6 +634,7 @@ private fun DayStrip(
             val content = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             Column(
                 modifier = Modifier
+                    .then(if (spread) Modifier.weight(1f) else Modifier)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(background)

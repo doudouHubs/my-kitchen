@@ -172,6 +172,7 @@ class MealRepository(private val db: MealDatabase) {
                     checked = false,
                     manual = false,
                     sourceDishes = draft.sourceDishes.pack(),
+                    alsoToTaste = draft.alsoToTaste,
                 )
             },
         )

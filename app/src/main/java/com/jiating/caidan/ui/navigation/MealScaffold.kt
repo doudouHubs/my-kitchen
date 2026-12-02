@@ -25,9 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.jiating.caidan.R
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 
 enum class TopDestination(
     val route: String,
@@ -58,8 +58,8 @@ fun MealScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
 ) {
-    val wide = LocalConfiguration.current.screenWidthDp >= 720 && showNavigation
-    if (wide) {
+    val useRail = rememberMenuLayout().useRail && showNavigation
+    if (useRail) {
         Row(Modifier.fillMaxSize()) {
             MealRail(
                 currentRoute = currentRoute,

@@ -47,12 +47,13 @@ private val avatarColors = listOf(
 @Composable
 fun PageFrame(
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
-                .widthIn(max = 840.dp)
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.widthIn(max = 840.dp))
                 .fillMaxHeight(),
             content = content,
         )
@@ -159,13 +160,14 @@ fun MemberAvatar(name: String, index: Int, modifier: Modifier = Modifier) {
 @Composable
 fun WarmCard(
     modifier: Modifier = Modifier,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(if (borderColor == MaterialTheme.colorScheme.outlineVariant) 1.dp else 2.dp, borderColor),
     ) {
         Column(Modifier.fillMaxWidth(), content = content)
     }

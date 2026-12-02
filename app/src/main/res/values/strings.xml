@@ -143,6 +143,7 @@
     <string name="shopping_name">名称</string>
     <string name="shopping_name_error">请填写名称</string>
     <string name="shopping_confirm_add">添加</string>
+    <string name="shopping_also_to_taste">%1$s，另有适量</string>
     <string name="shopping_from">来自 %1$s</string>
     <string name="shopping_from_more">来自 %1$s等 %2$d 道菜</string>
     <string name="shopping_manual">手动添加</string>

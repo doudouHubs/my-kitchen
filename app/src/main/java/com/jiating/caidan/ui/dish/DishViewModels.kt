@@ -58,7 +58,8 @@ data class DishEditorState(
 }
 
 sealed interface EditorEvent {
-    data object Close : EditorEvent
+    data object Saved : EditorEvent
+    data object Deleted : EditorEvent
     data object Failed : EditorEvent
 }
 
@@ -158,7 +159,7 @@ class DishEditorViewModel(
                 },
             )
             val saved = runCatching { repository.saveDish(dish) }.isSuccess
-            _events.emit(if (saved) EditorEvent.Close else EditorEvent.Failed)
+            _events.emit(if (saved) EditorEvent.Saved else EditorEvent.Failed)
         }
     }
 
@@ -166,7 +167,7 @@ class DishEditorViewModel(
         if (dishId == 0L) return
         viewModelScope.launch {
             val saved = runCatching { repository.deleteDish(dishId) }.isSuccess
-            _events.emit(if (saved) EditorEvent.Close else EditorEvent.Failed)
+            _events.emit(if (saved) EditorEvent.Deleted else EditorEvent.Failed)
         }
     }
 

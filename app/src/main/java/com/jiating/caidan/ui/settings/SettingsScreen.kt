@@ -37,6 +37,7 @@ import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.ThemeMode
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.PageFrame
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.SectionTitle
 import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
@@ -88,79 +89,119 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             })
         },
     ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
+        val layout = rememberMenuLayout()
+        PageFrame(Modifier.padding(padding), fillWidth = layout.twoPane) {
+            if (layout.twoPane) {
+                Row(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = layout.pagePadding, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        FamilySettingsCard(shownName, { name = it }, settings, viewModel)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ThemeSettingsCard(settings, viewModel)
+                        AboutCard()
+                    }
+                }
+            } else {
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = layout.pagePadding, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                WarmCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(R.string.settings_family))
-                        OutlinedTextField(
-                            value = shownName,
-                            onValueChange = { name = it.take(20) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.settings_family_name)) },
-                            supportingText = { Text(stringResource(R.string.settings_family_help)) },
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.settings_servings), style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    stringResource(R.string.settings_servings_help),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Stepper(
-                                value = stringResource(R.string.dish_servings_value, settings.defaultServings),
-                                onDecrease = { viewModel.setServings(settings.defaultServings - 1) },
-                                onIncrease = { viewModel.setServings(settings.defaultServings + 1) },
-                                decreaseDescription = stringResource(R.string.cd_decrease_servings),
-                                increaseDescription = stringResource(R.string.cd_increase_servings),
-                            )
-                        }
-                    }
-                }
-                WarmCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionTitle(stringResource(R.string.settings_theme))
-                        val options = listOf(
-                            ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
-                            ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
-                            ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
-                        )
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            options.forEachIndexed { index, (mode, label) ->
-                                SegmentedButton(
-                                    selected = settings.theme == mode,
-                                    onClick = { viewModel.setTheme(mode) },
-                                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                                ) { Text(label) }
-                            }
-                        }
-                    }
-                }
-                WarmCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(R.string.settings_about))
-                        Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            stringResource(R.string.settings_seed_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                FamilySettingsCard(shownName, { name = it }, settings, viewModel)
+                ThemeSettingsCard(settings, viewModel)
+                AboutCard()
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilySettingsCard(
+    shownName: String,
+    onName: (String) -> Unit,
+    settings: com.jiating.caidan.domain.AppSettings,
+    viewModel: SettingsViewModel,
+) {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.settings_family))
+            OutlinedTextField(
+                value = shownName,
+                onValueChange = { onName(it.take(20)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.settings_family_name)) },
+                supportingText = { Text(stringResource(R.string.settings_family_help)) },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.settings_servings),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Stepper(
+                    value = stringResource(R.string.dish_servings_value, settings.defaultServings),
+                    onDecrease = { viewModel.setServings(settings.defaultServings - 1) },
+                    onIncrease = { viewModel.setServings(settings.defaultServings + 1) },
+                    decreaseDescription = stringResource(R.string.cd_decrease_servings),
+                    increaseDescription = stringResource(R.string.cd_increase_servings),
+                )
+            }
+            Text(
+                stringResource(R.string.settings_servings_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeSettingsCard(settings: com.jiating.caidan.domain.AppSettings, viewModel: SettingsViewModel) {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle(stringResource(R.string.settings_theme))
+            val options = listOf(
+                ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, (mode, label) ->
+                    SegmentedButton(
+                        selected = settings.theme == mode,
+                        onClick = { viewModel.setTheme(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    ) { Text(label) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AboutCard() {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.settings_about))
+            Text(stringResource(R.string.settings_about_body), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(R.string.settings_seed_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

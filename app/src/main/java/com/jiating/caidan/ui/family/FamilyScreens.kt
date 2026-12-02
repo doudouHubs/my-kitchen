@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,6 +62,7 @@ import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
 import com.jiating.caidan.ui.common.MemberAvatar
 import com.jiating.caidan.ui.common.PageFrame
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.SectionTitle
 import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.common.text
@@ -145,7 +147,7 @@ class MemberEditorViewModel(
                 note = current.note.trim(),
             )
             val saved = runCatching { repository.saveMember(member) }.isSuccess
-            _events.emit(if (saved) EditorEvent.Close else EditorEvent.Failed)
+            _events.emit(if (saved) EditorEvent.Saved else EditorEvent.Failed)
         }
     }
 
@@ -153,7 +155,7 @@ class MemberEditorViewModel(
         if (memberId == 0L) return
         viewModelScope.launch {
             val saved = runCatching { repository.deleteMember(memberId) }.isSuccess
-            _events.emit(if (saved) EditorEvent.Close else EditorEvent.Failed)
+            _events.emit(if (saved) EditorEvent.Deleted else EditorEvent.Failed)
         }
     }
 
@@ -188,7 +190,8 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
             )
         },
     ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
+        val layout = rememberMenuLayout()
+        PageFrame(Modifier.padding(padding), fillWidth = layout.familyColumns > 1) {
             val list = members
             if (list == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -201,9 +204,16 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
                     onAction = { onOpenMember(0) },
                 )
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(layout.familyColumns),
+                    contentPadding = PaddingValues(
+                        start = layout.pagePadding,
+                        end = layout.pagePadding,
+                        top = 12.dp,
+                        bottom = 96.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(list, key = { _, member -> member.id }) { index, member ->
                         WarmCard(modifier = Modifier.clickable(role = Role.Button) { onOpenMember(member.id) }) {
@@ -257,7 +267,7 @@ fun MemberEditorScreen(memberId: Long, onBack: () -> Unit) {
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                EditorEvent.Close -> onBack()
+                EditorEvent.Saved, EditorEvent.Deleted -> onBack()
                 EditorEvent.Failed -> snackbar.showSnackbar(com.jiating.caidan.ui.common.UserMessage.SaveFailed.text(context))
             }
         }

@@ -114,6 +114,7 @@ internal fun ShoppingItemEntity.toDomain(): ShoppingItem {
         checked = checked,
         manual = manual,
         sourceDishes = sourceDishes.unpack(),
+        alsoToTaste = alsoToTaste,
     )
 }
 

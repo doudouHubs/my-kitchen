@@ -2,7 +2,6 @@ package com.jiating.caidan.ui.dish
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,6 +75,7 @@ import com.jiating.caidan.domain.filterDishes
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
 import com.jiating.caidan.ui.common.PageFrame
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.SectionTitle
 import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
@@ -88,12 +90,15 @@ import com.jiating.caidan.ui.theme.categoryColor
 fun DishListScreen(
     onNavigate: (String) -> Unit,
     onOpenDish: (Long) -> Unit,
+    initialSelectedId: Long? = null,
 ) {
     val viewModel = mealViewModel { DishListViewModel(it.repository) }
     val dishes by viewModel.dishes.collectAsStateWithLifecycle()
     val members by viewModel.members.collectAsStateWithLifecycle()
+    val layout = rememberMenuLayout()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
+    var selectedId by remember { mutableStateOf(initialSelectedId) }
     TopLevelScaffold(
         currentRoute = TopDestination.DISHES.route,
         onNavigate = onNavigate,
@@ -103,14 +108,16 @@ fun DishListScreen(
             })
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { onOpenDish(0) },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.dish_add)) },
-            )
+            if (!layout.twoPane) {
+                ExtendedFloatingActionButton(
+                    onClick = { onOpenDish(0) },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.dish_add)) },
+                )
+            }
         },
     ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
+        PageFrame(Modifier.padding(padding), fillWidth = layout.twoPane) {
             val list = dishes
             if (list == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -118,8 +125,53 @@ fun DishListScreen(
                 }
             } else {
                 val filtered = filterDishes(list, query, category)
+                val shownId = when {
+                    !layout.twoPane -> null
+                    selectedId == 0L -> 0L
+                    selectedId != null && list.any { it.id == selectedId } -> selectedId
+                    else -> filtered.firstOrNull()?.id
+                }
+                if (layout.twoPane) {
+                    Row(Modifier.fillMaxSize()) {
+                        DishListColumn(
+                            modifier = Modifier.weight(0.4f),
+                            list = list,
+                            filtered = filtered,
+                            members = members,
+                            query = query,
+                            onQuery = { query = it },
+                            category = category,
+                            onCategory = { category = it },
+                            selectedId = shownId,
+                            pagePadding = layout.pagePadding,
+                            onOpenDish = { id -> selectedId = id },
+                            onCreate = { selectedId = 0L },
+                        )
+                        androidx.compose.material3.VerticalDivider()
+                        Box(Modifier.weight(0.6f).fillMaxHeight()) {
+                            if (shownId == null) {
+                                Text(
+                                    stringResource(R.string.dish_empty_body),
+                                    modifier = Modifier.padding(24.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                DishEditorScreen(
+                                    dishId = shownId,
+                                    onBack = { selectedId = null },
+                                    embedded = true,
+                                )
+                            }
+                        }
+                    }
+                    return@PageFrame
+                }
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = layout.pagePadding,
+                        end = layout.pagePadding,
+                        bottom = 96.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
@@ -144,10 +196,7 @@ fun DishListScreen(
                             },
                             placeholder = { Text(stringResource(R.string.dish_search)) },
                         )
-                        Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        FlowChips {
                             FilterChip(
                                 selected = category == null,
                                 onClick = { category = null },
@@ -192,13 +241,81 @@ fun DishListScreen(
 }
 
 @Composable
+private fun DishListColumn(
+    modifier: Modifier,
+    list: List<Dish>,
+    filtered: List<Dish>,
+    members: List<com.jiating.caidan.domain.Member>,
+    query: String,
+    onQuery: (String) -> Unit,
+    category: String?,
+    onCategory: (String?) -> Unit,
+    selectedId: Long?,
+    pagePadding: Dp,
+    onOpenDish: (Long) -> Unit,
+    onCreate: () -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = pagePadding, end = 12.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.dish_count, list.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(top = 8.dp),
+                )
+                TextButton(onClick = onCreate) { Text(stringResource(R.string.dish_add)) }
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQuery,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.cd_search)) },
+                placeholder = { Text(stringResource(R.string.dish_search)) },
+            )
+            FlowChips {
+                FilterChip(
+                    selected = category == null,
+                    onClick = { onCategory(null) },
+                    label = { Text(stringResource(R.string.dish_all)) },
+                )
+                DishTaxonomy.categories.forEach { item ->
+                    FilterChip(
+                        selected = category == item,
+                        onClick = { onCategory(if (category == item) null else item) },
+                        label = { Text(item) },
+                    )
+                }
+            }
+        }
+        items(filtered, key = { it.id }) { dish ->
+            DishCard(
+                dish = dish,
+                members = members,
+                selected = dish.id == selectedId,
+                onClick = { onOpenDish(dish.id) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun DishCard(
     dish: Dish,
     members: List<com.jiating.caidan.domain.Member>,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val conflicts = conflictsFor(dish, members)
-    WarmCard(modifier = Modifier.clickable(role = Role.Button, onClick = onClick)) {
+    WarmCard(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+    ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(dish.category, color = categoryColor(dish.category), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -240,7 +357,21 @@ private fun DishCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DishEditorScreen(dishId: Long, onBack: () -> Unit) {
+fun DishEditorScreen(
+    dishId: Long,
+    onBack: () -> Unit,
+    onNavigate: (String) -> Unit = {},
+    embedded: Boolean = false,
+) {
+    val layout = rememberMenuLayout()
+    if (!embedded && layout.twoPane) {
+        DishListScreen(
+            onNavigate = onNavigate,
+            onOpenDish = {},
+            initialSelectedId = dishId,
+        )
+        return
+    }
     val viewModel = mealViewModel(key = "dish-$dishId") { DishEditorViewModel(it.repository, dishId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -248,15 +379,46 @@ fun DishEditorScreen(dishId: Long, onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     val editor = state
-    BackHandler(enabled = editor.dirty) { confirmDiscard = true }
+    BackHandler(enabled = !embedded && editor.dirty) { confirmDiscard = true }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                EditorEvent.Close -> onBack()
+                EditorEvent.Saved -> if (!embedded) onBack()
+                EditorEvent.Deleted -> onBack()
                 EditorEvent.Failed -> snackbar.showSnackbar(com.jiating.caidan.ui.common.UserMessage.SaveFailed.text(context))
             }
         }
     }
+    val editorBody: @Composable (PaddingValues) -> Unit = { padding ->
+        PageFrame(Modifier.padding(padding), fillWidth = embedded) {
+            if (!editor.ready) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if (editor.missing) {
+                Text(stringResource(R.string.dish_missing), modifier = Modifier.padding(24.dp))
+            } else {
+                DishForm(editor, viewModel, onDelete = { confirmDelete = true })
+            }
+        }
+    }
+    if (embedded) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(if (dishId == 0L) R.string.dish_new_title else R.string.dish_edit_title),
+                    modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (editor.ready && !editor.missing) {
+                    TextButton(onClick = viewModel::save) { Text(stringResource(R.string.action_save)) }
+                }
+            }
+            Box(Modifier.weight(1f)) { editorBody(PaddingValues(0.dp)) }
+            SnackbarHost(snackbar)
+        }
+    } else {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -269,8 +431,10 @@ fun DishEditorScreen(dishId: Long, onBack: () -> Unit) {
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (editor.dirty) confirmDiscard = true else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                    if (!embedded) {
+                        IconButton(onClick = { if (editor.dirty) confirmDiscard = true else onBack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        }
                     }
                 },
                 actions = {
@@ -280,16 +444,7 @@ fun DishEditorScreen(dishId: Long, onBack: () -> Unit) {
                 },
             )
         },
-    ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
-            if (!editor.ready) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            } else if (editor.missing) {
-                Text(stringResource(R.string.dish_missing), modifier = Modifier.padding(24.dp))
-            } else {
-                DishForm(editor, viewModel, onDelete = { confirmDelete = true })
-            }
-        }
+    ) { padding -> editorBody(padding) }
     }
     if (confirmDelete) {
         AlertDialog(
@@ -369,14 +524,11 @@ private fun DishForm(state: DishEditorState, viewModel: DishEditorViewModel, onD
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.dish_servings), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.dish_servings_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                stringResource(R.string.dish_servings),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium,
+            )
             Stepper(
                 value = stringResource(R.string.dish_servings_value, state.servings),
                 onDecrease = { viewModel.changeServings(-1) },
@@ -385,6 +537,11 @@ private fun DishForm(state: DishEditorState, viewModel: DishEditorViewModel, onD
                 increaseDescription = stringResource(R.string.cd_increase_servings),
             )
         }
+        Text(
+            stringResource(R.string.dish_servings_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         SectionTitle(stringResource(R.string.dish_tags))
         Text(
             stringResource(R.string.dish_tags_help),

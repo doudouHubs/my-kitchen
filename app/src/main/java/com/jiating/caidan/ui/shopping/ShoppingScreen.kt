@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -68,6 +72,7 @@ import com.jiating.caidan.domain.WeekSelection
 import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.EmptyState
 import com.jiating.caidan.ui.common.PageFrame
+import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.common.UserMessage
 import com.jiating.caidan.ui.common.text
 import com.jiating.caidan.ui.mealViewModel
@@ -166,7 +171,8 @@ fun ShoppingScreen(onNavigate: (String) -> Unit) {
             })
         },
     ) { padding ->
-        PageFrame(Modifier.padding(padding)) {
+        val layout = rememberMenuLayout()
+        PageFrame(Modifier.padding(padding), fillWidth = layout.twoPane) {
             val list = items
             Column(Modifier.fillMaxSize()) {
                 WeekSwitcher(week, viewModel::shiftWeek)
@@ -186,7 +192,7 @@ fun ShoppingScreen(onNavigate: (String) -> Unit) {
                     ) { Text(stringResource(R.string.shopping_add)) }
                 } else {
                     val checked = list.count { it.checked }
-                    Column(Modifier.padding(horizontal = 20.dp)) {
+                    Column(Modifier.padding(horizontal = layout.pagePadding)) {
                         Text(
                             stringResource(R.string.shopping_progress, checked, list.size),
                             style = MaterialTheme.typography.titleMedium,
@@ -219,25 +225,55 @@ fun ShoppingScreen(onNavigate: (String) -> Unit) {
                             val rows = list.filter { it.category == category }
                             if (rows.isEmpty()) null else category to rows.sortedWith(compareBy({ it.checked }, { it.name }))
                         }
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            for ((category, rows) in grouped) {
-                                item(key = "head-$category") {
-                                    Text(
-                                        category,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-                                    )
+                        if (layout.shoppingColumns == 1) {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = layout.pagePadding, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                for ((category, rows) in grouped) {
+                                    item(key = "head-$category") {
+                                        Text(
+                                            category,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                                        )
+                                    }
+                                    items(rows, key = { it.id }) { item ->
+                                        ShoppingRow(
+                                            item = item,
+                                            onToggle = { viewModel.toggle(item) },
+                                            onDelete = { viewModel.delete(item.id) },
+                                        )
+                                    }
                                 }
-                                items(rows, key = { it.id }) { item ->
-                                    ShoppingRow(
-                                        item = item,
-                                        onToggle = { viewModel.toggle(item) },
-                                        onDelete = { viewModel.delete(item.id) },
-                                    )
+                            }
+                        } else {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(layout.shoppingColumns),
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = layout.pagePadding, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                for ((category, rows) in grouped) {
+                                    item(
+                                        key = "head-$category",
+                                        span = { GridItemSpan(layout.shoppingColumns) },
+                                    ) {
+                                        Text(
+                                            category,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                                        )
+                                    }
+                                    items(rows, key = { it.id }) { item ->
+                                        ShoppingRow(
+                                            item = item,
+                                            onToggle = { viewModel.toggle(item) },
+                                            onDelete = { viewModel.delete(item.id) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -313,6 +349,16 @@ private fun WeekSwitcher(week: LocalDate, onShift: (Long) -> Unit) {
 }
 
 @Composable
+private fun quantityLabel(item: ShoppingItem): String {
+    val base = Quantities.format(item.amount, item.unit)
+    return if (item.alsoToTaste && base != "适量") {
+        stringResource(R.string.shopping_also_to_taste, base)
+    } else {
+        base
+    }
+}
+
+@Composable
 private fun ShoppingRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Unit) {
     Row(
         Modifier
@@ -329,18 +375,19 @@ private fun ShoppingRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -
                 textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
                 color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
+            val quantity = quantityLabel(item)
             Text(
                 text = if (item.manual) {
-                    Quantities.format(item.amount, item.unit) + " · " + stringResource(R.string.shopping_manual)
+                    quantity + " · " + stringResource(R.string.shopping_manual)
                 } else if (item.sourceDishes.isEmpty()) {
-                    Quantities.format(item.amount, item.unit)
+                    quantity
                 } else if (item.sourceDishes.size <= 3) {
-                    Quantities.format(item.amount, item.unit) + " · " + stringResource(
+                    quantity + " · " + stringResource(
                         R.string.shopping_from,
                         item.sourceDishes.joinToString("、"),
                     )
                 } else {
-                    Quantities.format(item.amount, item.unit) + " · " + stringResource(
+                    quantity + " · " + stringResource(
                         R.string.shopping_from_more,
                         item.sourceDishes.take(2).joinToString("、"),
                         item.sourceDishes.size,

@@ -61,6 +61,7 @@ data class ShoppingItem(
     val checked: Boolean,
     val manual: Boolean,
     val sourceDishes: List<String>,
+    val alsoToTaste: Boolean = false,
 )
 
 data class AppSettings(
