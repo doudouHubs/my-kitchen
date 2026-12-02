@@ -1,97 +1,99 @@
 package com.jiating.caidan.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.CompositionLocalProvider
 
-private val Clay = Color(0xFF9A3F1B)
-private val ClayDeep = Color(0xFF5C1F00)
-private val Rice = Color(0xFFFFF8F3)
-private val Ink = Color(0xFF221A15)
-private val Olive = Color(0xFF55624A)
+private val Accent = Color(0xFF0A84FF)
+private val AccentDark = Color(0xFF64D2FF)
+private val Mist = Color(0xFFE8EEF6)
+private val MistDeep = Color(0xFF0B1220)
+private val Ink = Color(0xFF1C1C1E)
+private val Fog = Color(0xFF636366)
 
 private val LightColors = lightColorScheme(
-    primary = Clay,
+    primary = Accent,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDBCC),
-    onPrimaryContainer = Color(0xFF351000),
-    secondary = Olive,
+    primaryContainer = Color(0xFFD6E7FF),
+    onPrimaryContainer = Color(0xFF001B3D),
+    secondary = Color(0xFF5E5CE6),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD8E7C8),
-    onSecondaryContainer = Color(0xFF131F0C),
-    tertiary = Color(0xFF7A5630),
+    secondaryContainer = Color(0xFFE4E3FF),
+    onSecondaryContainer = Color(0xFF1A1860),
+    tertiary = Color(0xFF30D158),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFDDB8),
-    onTertiaryContainer = Color(0xFF2B1700),
-    background = Rice,
+    tertiaryContainer = Color(0xFFC8F5D4),
+    onTertiaryContainer = Color(0xFF003918),
+    background = Mist,
     onBackground = Ink,
-    surface = Rice,
+    surface = Color(0xCCFFFFFF),
     onSurface = Ink,
-    surfaceVariant = Color(0xFFF2E4DA),
-    onSurfaceVariant = Color(0xFF52443C),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFFF1E8),
-    surfaceContainer = Color(0xFFFBE9DE),
-    surfaceContainerHigh = Color(0xFFF6E3D6),
-    surfaceContainerHighest = Color(0xFFF0DDCF),
-    outline = Color(0xFF85746B),
-    outlineVariant = Color(0xFFD7C3B8),
-    error = Color(0xFFBA1A1A),
+    surfaceVariant = Color(0x99FFFFFF),
+    onSurfaceVariant = Fog,
+    surfaceContainerLowest = Color(0xE6FFFFFF),
+    surfaceContainerLow = Color(0xCCFFFFFF),
+    surfaceContainer = Color(0xB8FFFFFF),
+    surfaceContainerHigh = Color(0xA3FFFFFF),
+    surfaceContainerHighest = Color(0x8FFFFFFF),
+    outline = Color(0x4D3C3C43),
+    outlineVariant = Color(0x33FFFFFF),
+    error = Color(0xFFFF3B30),
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    inverseSurface = Color(0xFF382E28),
-    inverseOnSurface = Color(0xFFFFEDE6),
-    inversePrimary = Color(0xFFFFB596),
+    inverseSurface = Color(0xFF2C2C2E),
+    inverseOnSurface = Color(0xFFF2F2F7),
+    inversePrimary = AccentDark,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFB596),
-    onPrimary = ClayDeep,
-    primaryContainer = Color(0xFF7A2E0C),
-    onPrimaryContainer = Color(0xFFFFDBCC),
-    secondary = Color(0xFFBCCBAE),
-    onSecondary = Color(0xFF27331C),
-    secondaryContainer = Color(0xFF3E4A33),
-    onSecondaryContainer = Color(0xFFD8E7C8),
-    tertiary = Color(0xFFE6C09A),
-    onTertiary = Color(0xFF432C0A),
-    tertiaryContainer = Color(0xFF5C4120),
-    onTertiaryContainer = Color(0xFFFFDDB8),
-    background = Color(0xFF1A120E),
-    onBackground = Color(0xFFF6E6DC),
-    surface = Color(0xFF1A120E),
-    onSurface = Color(0xFFF6E6DC),
-    surfaceVariant = Color(0xFF52443C),
-    onSurfaceVariant = Color(0xFFD7C3B8),
-    surfaceContainerLowest = Color(0xFF140E0B),
-    surfaceContainerLow = Color(0xFF221912),
-    surfaceContainer = Color(0xFF271E19),
-    surfaceContainerHigh = Color(0xFF322822),
-    surfaceContainerHighest = Color(0xFF3D332C),
-    outline = Color(0xFFA08D83),
-    outlineVariant = Color(0xFF52443C),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
+    primary = AccentDark,
+    onPrimary = Color(0xFF00315F),
+    primaryContainer = Color(0xFF004A8F),
+    onPrimaryContainer = Color(0xFFD6E7FF),
+    secondary = Color(0xFFBFBFFF),
+    onSecondary = Color(0xFF2A2878),
+    secondaryContainer = Color(0xFF413F9A),
+    onSecondaryContainer = Color(0xFFE4E3FF),
+    tertiary = Color(0xFF30D158),
+    onTertiary = Color(0xFF003918),
+    tertiaryContainer = Color(0xFF005227),
+    onTertiaryContainer = Color(0xFFC8F5D4),
+    background = MistDeep,
+    onBackground = Color(0xFFF2F2F7),
+    surface = Color(0x661C1C1E),
+    onSurface = Color(0xFFF2F2F7),
+    surfaceVariant = Color(0x522C2C2E),
+    onSurfaceVariant = Color(0xFFAEAEB2),
+    surfaceContainerLowest = Color(0x801C1C1E),
+    surfaceContainerLow = Color(0x662C2C2E),
+    surfaceContainer = Color(0x803A3A3C),
+    surfaceContainerHigh = Color(0x9948484A),
+    surfaceContainerHighest = Color(0xB35C5C5E),
+    outline = Color(0x66EBEBF5),
+    outlineVariant = Color(0x33EBEBF5),
+    error = Color(0xFFFF453A),
+    onError = Color.White,
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    inverseSurface = Color(0xFFF6E6DC),
-    inverseOnSurface = Color(0xFF382E28),
-    inversePrimary = Clay,
+    inverseSurface = Color(0xFFF2F2F7),
+    inverseOnSurface = Color(0xFF1C1C1E),
+    inversePrimary = Accent,
 )
 
 @Immutable
@@ -103,44 +105,57 @@ data class MealPalette(
     val lunch: Color,
     val dinner: Color,
     val snack: Color,
+    val glassStroke: Color,
+    val glassFill: Color,
+    val backdrop: Brush,
 )
 
 private val LightMealPalette = MealPalette(
-    warning = Color(0xFF5C2800),
+    warning = Color(0xFFB54708),
     onWarning = Color.White,
-    warningContainer = Color(0xFFFFDCC2),
-    breakfast = Color(0xFF8A5A12),
-    lunch = Clay,
-    dinner = Color(0xFF3D4F78),
-    snack = Color(0xFF3E6844),
+    warningContainer = Color(0xFFFFE8CC),
+    breakfast = Color(0xFFFF9F0A),
+    lunch = Accent,
+    dinner = Color(0xFF5E5CE6),
+    snack = Color(0xFF30D158),
+    glassStroke = Color.White.copy(alpha = 0.55f),
+    glassFill = Color.White.copy(alpha = 0.42f),
+    backdrop = Brush.verticalGradient(
+        listOf(Color(0xFFEEF3FA), Color(0xFFE4ECF8), Color(0xFFD7E4F5)),
+    ),
 )
 
 private val DarkMealPalette = MealPalette(
-    warning = Color(0xFFFFDCC2),
-    onWarning = Color(0xFF5C2800),
-    warningContainer = Color(0xFF5C2E00),
-    breakfast = Color(0xFFE7C888),
-    lunch = Color(0xFFFFB596),
-    dinner = Color(0xFFC5D4F2),
-    snack = Color(0xFFB7D0AE),
+    warning = Color(0xFFFFD60A),
+    onWarning = Color(0xFF3B2A00),
+    warningContainer = Color(0xFF5C4100),
+    breakfast = Color(0xFFFFD60A),
+    lunch = AccentDark,
+    dinner = Color(0xFFBFBFFF),
+    snack = Color(0xFF30D158),
+    glassStroke = Color.White.copy(alpha = 0.18f),
+    glassFill = Color.White.copy(alpha = 0.08f),
+    backdrop = Brush.verticalGradient(
+        listOf(Color(0xFF0B1220), Color(0xFF121A2C), Color(0xFF182235)),
+    ),
 )
 
 val LocalMealPalette = staticCompositionLocalOf { LightMealPalette }
 
 private val MealShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
 )
 
 private val MealTypography = Typography(
-    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
-    headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+    displaySmall = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
+    headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
+    headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
     titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
@@ -169,13 +184,13 @@ fun MealTheme(
 fun categoryColor(category: String): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (category) {
-        "家常" -> if (dark) Color(0xFFFFB596) else Color(0xFF9A3F1B)
-        "荤菜" -> if (dark) Color(0xFFFFAB9D) else Color(0xFF8E2F2A)
-        "素菜" -> if (dark) Color(0xFFA8C98A) else Color(0xFF3F6B2E)
-        "汤羹" -> if (dark) Color(0xFFA9C7E8) else Color(0xFF3D5F82)
-        "冷菜" -> if (dark) Color(0xFFB7D0AE) else Color(0xFF3E6844)
-        "主食" -> if (dark) Color(0xFFE7C888) else Color(0xFF8A5A12)
-        "甜品" -> if (dark) Color(0xFFE7B4C8) else Color(0xFF8A3E62)
+        "家常" -> if (dark) Color(0xFFFF9F0A) else Color(0xFFC93400)
+        "荤菜" -> if (dark) Color(0xFFFF6961) else Color(0xFFD70015)
+        "素菜" -> if (dark) Color(0xFF30D158) else Color(0xFF248A3D)
+        "汤羹" -> if (dark) Color(0xFF64D2FF) else Color(0xFF0071E3)
+        "冷菜" -> if (dark) Color(0xFF63E6E2) else Color(0xFF0A7B75)
+        "主食" -> if (dark) Color(0xFFFFD60A) else Color(0xFF9A6700)
+        "甜品" -> if (dark) Color(0xFFFF85C0) else Color(0xFFD30F75)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

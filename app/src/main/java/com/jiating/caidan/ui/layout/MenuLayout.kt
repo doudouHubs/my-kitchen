@@ -18,13 +18,20 @@ data class MenuLayout(
     val heightClass: WindowHeightSizeClass,
     val pagePadding: Dp,
 ) {
+    /** 统一底部导航；平板横屏也不再使用侧边栏。 */
     val useRail: Boolean
-        get() = widthClass == WindowWidthSizeClass.Expanded && heightClass != WindowHeightSizeClass.Compact
+        get() = false
 
+    /** 宽屏内容分栏（菜谱详情、设置等），与导航方式无关。 */
     val twoPane: Boolean
-        get() = useRail
+        get() = widthClass == WindowWidthSizeClass.Expanded &&
+            heightClass != WindowHeightSizeClass.Compact
 
     val familyColumns: Int
+        get() = if (widthClass == WindowWidthSizeClass.Compact) 1 else 2
+
+    /** 首页餐次卡片列数：手机 1 列，平板 2 列。 */
+    val mealCardColumns: Int
         get() = if (widthClass == WindowWidthSizeClass.Compact) 1 else 2
 
     val spreadDays: Boolean

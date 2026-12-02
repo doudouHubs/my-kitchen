@@ -2,11 +2,16 @@
 <resources>
     <string name="app_name">家庭菜单</string>
 
+    <string name="nav_home">首页</string>
     <string name="nav_week">首页</string>
     <string name="nav_dishes">菜谱</string>
     <string name="nav_fridge">冰箱</string>
     <string name="nav_family">家人</string>
     <string name="nav_settings">设置</string>
+    <string name="dish_edit_mode">编辑</string>
+    <string name="dish_done_edit">完成</string>
+    <string name="dish_view_title">菜谱详情</string>
+    <string name="dish_readonly_hint">当前为浏览模式，点右上角「编辑」后可修改</string>
 
     <string name="fridge_title">冰箱库存</string>
     <string name="fridge_count">共 %1$d 种食材</string>
