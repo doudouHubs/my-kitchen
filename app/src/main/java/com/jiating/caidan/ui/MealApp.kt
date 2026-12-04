@@ -12,6 +12,7 @@ import com.jiating.caidan.ui.dish.DishEditorScreen
 import com.jiating.caidan.ui.dish.DishListScreen
 import com.jiating.caidan.ui.family.FamilyListScreen
 import com.jiating.caidan.ui.family.MemberEditorScreen
+import com.jiating.caidan.ui.fridge.FridgeScanScreen
 import com.jiating.caidan.ui.fridge.FridgeScreen
 import com.jiating.caidan.ui.home.HomeScreen
 import com.jiating.caidan.ui.navigation.MealScaffold
@@ -49,7 +50,13 @@ fun MealApp() {
             )
         }
         composable(TopDestination.FRIDGE.route) {
-            FridgeScreen(onNavigate = { navController.switchTab(it) })
+            FridgeScreen(
+                onNavigate = { navController.switchTab(it) },
+                onOpenScan = { navController.navigate(Routes.FRIDGE_SCAN) },
+            )
+        }
+        composable(Routes.FRIDGE_SCAN) {
+            FridgeScanScreen(onBack = { navController.popBackStack() })
         }
         composable(TopDestination.FAMILY.route) {
             FamilyListScreen(

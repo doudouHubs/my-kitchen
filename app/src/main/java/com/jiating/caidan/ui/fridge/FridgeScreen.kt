@@ -14,8 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Kitchen
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -65,6 +69,8 @@ class FridgeViewModel(private val repository: MealRepository) : ViewModel() {
             onResult(repository.saveFridgeItem(item))
         }
     }
+
+    suspend fun saveNow(item: FridgeItem): SaveFridgeResult = repository.saveFridgeItem(item)
 
     fun delete(id: Long) {
         viewModelScope.launch { repository.deleteFridgeItem(id) }
@@ -109,7 +115,10 @@ private fun fridgeAmountAxis(name: String, unit: String): FridgeAmountAxis {
 }
 
 @Composable
-fun FridgeScreen(onNavigate: (String) -> Unit) {
+fun FridgeScreen(
+    onNavigate: (String) -> Unit,
+    onOpenScan: () -> Unit = {},
+) {
     val viewModel = mealViewModel { FridgeViewModel(it.repository) }
     val items by viewModel.items.collectAsStateWithLifecycle()
     val layout = rememberMenuLayout()
@@ -120,11 +129,23 @@ fun FridgeScreen(onNavigate: (String) -> Unit) {
         currentRoute = TopDestination.FRIDGE.route,
         onNavigate = onNavigate,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { creating = true },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.fridge_add)) },
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                FloatingActionButton(
+                    onClick = onOpenScan,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Icon(
+                        Icons.Filled.PhotoCamera,
+                        contentDescription = stringResource(R.string.fridge_scan),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                ExtendedFloatingActionButton(
+                    onClick = { creating = true },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.fridge_add)) },
+                )
+            }
         },
     ) { padding ->
         PageFrame(Modifier.padding(padding), fillWidth = layout.twoPane) {
