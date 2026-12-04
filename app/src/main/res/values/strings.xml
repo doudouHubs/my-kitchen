@@ -30,6 +30,20 @@
     <string name="fridge_amount_label">数量：%1$s</string>
     <string name="fridge_amount_to_taste">这味按「适量」记录，不用滑动数量。</string>
     <string name="fridge_save">保存</string>
+    <string name="fridge_scan">扫描识别</string>
+    <string name="fridge_scan_title">扫描食材</string>
+    <string name="fridge_scan_help">对准冰箱里的食材，点选识别结果后加入库存。识别在本地完成，不上传图片。</string>
+    <string name="fridge_scan_searching">正在识别…</string>
+    <string name="fridge_scan_found">识别到 %1$d 种可能的食材</string>
+    <string name="fridge_scan_empty_hint">把鸡蛋、番茄、肉类等放进画面中央，稍等片刻。</string>
+    <string name="fridge_scan_add_selected">加入选中</string>
+    <string name="fridge_scan_switch_camera">切换摄像头</string>
+    <string name="fridge_scan_need_permission">需要相机权限才能扫描识别食材。</string>
+    <string name="fridge_scan_grant_permission">授予相机权限</string>
+    <string name="fridge_scan_camera_error">打不开相机，请检查权限或稍后再试。</string>
+    <string name="fridge_scan_added">已加入 %1$d 种</string>
+    <string name="fridge_scan_duplicate">有 %1$d 种名称已存在</string>
+    <string name="fridge_scan_nothing">没有可加入的食材</string>
 
     <string name="home_eyebrow">家庭菜单</string>
     <string name="home_title">%1$s</string>
