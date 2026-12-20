@@ -127,4 +127,5 @@ data class SettingsEntity(
     val breakfastReminderEnabled: Boolean = true,
     val lunchReminderEnabled: Boolean = true,
     val dinnerReminderEnabled: Boolean = true,
+    val liquidGlassDynamics: Boolean = true,
 )

@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FridgeItemEntity::class,
         SettingsEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 abstract class MealDatabase : RoomDatabase() {
@@ -173,6 +173,14 @@ abstract class MealDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE settings ADD COLUMN liquidGlassDynamics INTEGER NOT NULL DEFAULT 1",
+                )
+            }
+        }
+
         @Volatile
         private var instance: MealDatabase? = null
 
@@ -193,6 +201,7 @@ abstract class MealDatabase : RoomDatabase() {
                     MIGRATION_8_9,
                     MIGRATION_9_10,
                     MIGRATION_10_11,
+                    MIGRATION_11_12,
                 ).build().also { instance = it }
             }
         }

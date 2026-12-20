@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +75,7 @@ import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.common.text
 import com.jiating.caidan.ui.dish.EditorEvent
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,9 +198,14 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
         currentRoute = TopDestination.FAMILY.route,
         onNavigate = onNavigate,
         topBar = {
-            TopAppBar(title = {
-                Text(stringResource(R.string.family_title), modifier = Modifier.semantics { heading() })
-            })
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.family_title), modifier = Modifier.semantics { heading() })
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
+            )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -223,18 +230,22 @@ fun FamilyListScreen(onNavigate: (String) -> Unit, onOpenMember: (Long) -> Unit)
                 )
             } else {
                 LazyVerticalGrid(
+                    modifier = Modifier.fillMaxSize(),
                     columns = GridCells.Fixed(layout.familyColumns),
                     contentPadding = PaddingValues(
                         start = layout.pagePadding,
                         end = layout.pagePadding,
                         top = 12.dp,
-                        bottom = 96.dp,
+                        bottom = 96.dp + LocalMealBottomBarInset.current,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(list, key = { _, member -> member.id }) { index, member ->
-                        WarmCard(modifier = Modifier.clickable(role = Role.Button) { onOpenMember(member.id) }) {
+                        WarmCard(
+                            modifier = Modifier.clickable(role = Role.Button) { onOpenMember(member.id) },
+                            dense = true,
+                        ) {
                             Row(
                                 Modifier.padding(if (layout.isPad) 18.dp else 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,

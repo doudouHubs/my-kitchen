@@ -50,6 +50,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +86,7 @@ import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.common.text
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
 import com.jiating.caidan.ui.theme.LocalMealPalette
 import com.jiating.caidan.ui.theme.categoryColor
@@ -118,6 +120,9 @@ fun DishListScreen(
                         Text(stringResource(if (editMode) R.string.dish_done_edit else R.string.dish_edit_mode))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
             )
         },
         floatingActionButton = {
@@ -183,10 +188,11 @@ fun DishListScreen(
                     return@PageFrame
                 }
                 LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = layout.pagePadding,
                         end = layout.pagePadding,
-                        bottom = 96.dp,
+                        bottom = 96.dp + LocalMealBottomBarInset.current,
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -283,7 +289,11 @@ private fun DishListColumn(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = pagePadding, end = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = pagePadding,
+            end = 12.dp,
+            bottom = 96.dp + LocalMealBottomBarInset.current,
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -344,6 +354,7 @@ private fun DishCard(
     WarmCard(
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        dense = true,
     ) {
         Column {
             Box(
@@ -594,7 +605,8 @@ private fun DishReadonlyView(state: DishEditorState, viewModel: DishEditorViewMo
     Column(
         Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(bottom = LocalMealBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
@@ -655,7 +667,8 @@ private fun DishForm(state: DishEditorState, viewModel: DishEditorViewModel, onD
         Modifier
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(bottom = LocalMealBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(

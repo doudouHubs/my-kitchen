@@ -32,15 +32,21 @@
     <string name="fridge_save">保存</string>
     <string name="fridge_scan">扫描识别</string>
     <string name="fridge_scan_title">扫描食材</string>
-    <string name="fridge_scan_help">对准冰箱里的食材，点选识别结果后加入库存。识别在本地完成，不上传图片。</string>
+    <string name="fridge_scan_help">对准一种或一小堆食材后点快门拍照识别，再勾选结果加入库存。识别需联网，图片仅用于当次请求，不落库。</string>
+    <string name="fridge_scan_idle">对准食材后点快门</string>
     <string name="fridge_scan_searching">正在识别…</string>
     <string name="fridge_scan_found">识别到 %1$d 种可能的食材</string>
-    <string name="fridge_scan_empty_hint">把鸡蛋、番茄、肉类等放进画面中央，稍等片刻。</string>
+    <string name="fridge_scan_empty_hint">尽量让画面里食材清晰、少遮挡；一次拍一种效果更好。</string>
+    <string name="fridge_scan_empty_result">没有识别到可用食材，请换个角度再拍一次。</string>
     <string name="fridge_scan_add_selected">加入选中</string>
+    <string name="fridge_scan_shutter">拍照识别</string>
     <string name="fridge_scan_switch_camera">切换摄像头</string>
     <string name="fridge_scan_need_permission">需要相机权限才能扫描识别食材。</string>
     <string name="fridge_scan_grant_permission">授予相机权限</string>
     <string name="fridge_scan_camera_error">打不开相机，请检查权限或稍后再试。</string>
+    <string name="fridge_scan_need_api_key">尚未配置视觉识别密钥。请在项目 local.properties 写入 VISION_API_KEY（可选 VISION_API_BASE_URL、VISION_MODEL）后重新编译。</string>
+    <string name="fridge_scan_network_error">网络异常，请检查网络后重试。</string>
+    <string name="fridge_scan_api_error">识别失败，请稍后再试。</string>
     <string name="fridge_scan_added">已加入 %1$d 种</string>
     <string name="fridge_scan_duplicate">有 %1$d 种名称已存在</string>
     <string name="fridge_scan_nothing">没有可加入的食材</string>
@@ -255,13 +261,19 @@
     <string name="notify_meal_empty">今天的%1$s还没安排，也暂未匹配到冰箱能做的菜。</string>
 
     <string name="settings_theme">外观</string>
+    <string name="settings_liquid_glass">底栏液态玻璃动态</string>
+    <string name="settings_liquid_glass_help">开启后使用实时模糊、折射和高光；关闭后改为简单毛玻璃，导航和选中状态保持可用。</string>
     <string name="settings_theme_system">跟随系统</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
     <string name="settings_about">关于</string>
-    <string name="settings_about_body">家庭菜单把一周三餐、菜谱、忌口和采购清单都记在这台手机上。不需要登录，也没有网络请求。</string>
+    <string name="settings_about_body">家庭菜单把一周三餐、菜谱、忌口和采购清单都记在这台设备上。不需要登录；冰箱拍照识别食材时会联网调用视觉服务，图片仅用于当次识别。</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_seed_note">示例菜谱、家人和本周菜单只在第一次打开时写入。</string>
+    <string name="settings_vision">冰箱扫描识别</string>
+    <string name="settings_vision_configured">视觉 API 已配置（模型 %1$s）</string>
+    <string name="settings_vision_missing">视觉 API 未配置。在 local.properties 设置 VISION_API_KEY 后重新编译即可使用拍照识别。</string>
+    <string name="settings_vision_help">密钥不会显示在这里，也不会写入库存数据。</string>
 
     <string name="msg_copied">已把上周的 %1$d 道菜复制到本周</string>
     <string name="msg_last_week_empty">上周还没有菜单可以复制</string>

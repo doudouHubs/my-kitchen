@@ -124,6 +124,7 @@ internal fun SettingsEntity.toDomain(): AppSettings {
         breakfastReminderEnabled = breakfastReminderEnabled,
         lunchReminderEnabled = lunchReminderEnabled,
         dinnerReminderEnabled = dinnerReminderEnabled,
+        liquidGlassDynamics = liquidGlassDynamics,
     )
 }
 
@@ -137,6 +138,7 @@ internal fun AppSettings.toEntity(): SettingsEntity {
         breakfastReminderEnabled = breakfastReminderEnabled,
         lunchReminderEnabled = lunchReminderEnabled,
         dinnerReminderEnabled = dinnerReminderEnabled,
+        liquidGlassDynamics = liquidGlassDynamics,
     )
 }
 

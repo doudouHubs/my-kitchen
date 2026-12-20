@@ -91,6 +91,7 @@ import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.common.text
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.theme.LocalMealPalette
 import com.jiating.caidan.ui.theme.categoryColor
 import kotlinx.coroutines.launch
@@ -315,7 +316,12 @@ private fun WeekBody(
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = pad, vertical = 12.dp),
+            contentPadding = PaddingValues(
+                start = pad,
+                end = pad,
+                top = 12.dp,
+                bottom = 12.dp + LocalMealBottomBarInset.current,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ConflictBanner(state) }
@@ -409,7 +415,8 @@ private fun WeekSplit(
                 .weight(0.36f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(bottom = LocalMealBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -486,7 +493,12 @@ private fun WeekSplit(
         Column(Modifier.weight(0.64f).fillMaxHeight()) {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
+                    bottom = 12.dp + LocalMealBottomBarInset.current,
+                ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item { ConflictBanner(state) }
@@ -941,6 +953,7 @@ private fun DishPickerSheet(
                         val conflicts = conflictsFor(dish, members)
                         WarmCard(
                             modifier = Modifier.clickable(role = Role.Button) { onToggle(dish) },
+                            dense = true,
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

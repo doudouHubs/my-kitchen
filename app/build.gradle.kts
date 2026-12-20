@@ -4,6 +4,26 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+fun visionProp(name: String, default: String = ""): String {
+    val fromEnv = System.getenv(name)
+    val fromFile = rootProject.file("local.properties").takeIf { it.exists() }
+        ?.readLines()
+        ?.asSequence()
+        ?.map { it.trim() }
+        ?.firstOrNull { it.startsWith("$name=") && !it.startsWith("#") }
+        ?.substringAfter("=", "")
+    val raw = when {
+        !fromEnv.isNullOrBlank() -> fromEnv
+        !fromFile.isNullOrBlank() -> fromFile
+        else -> default
+    }
+    return raw
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "")
+        .replace("\r", "")
+}
+
 android {
     namespace = "com.jiating.caidan"
     compileSdk {
@@ -18,6 +38,21 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField(
+            "String",
+            "VISION_API_BASE_URL",
+            "\"${visionProp("VISION_API_BASE_URL", "https://api.openai.com/v1")}\"",
+        )
+        buildConfigField(
+            "String",
+            "VISION_API_KEY",
+            "\"${visionProp("VISION_API_KEY")}\"",
+        )
+        buildConfigField(
+            "String",
+            "VISION_MODEL",
+            "\"${visionProp("VISION_MODEL", "gpt-4o-mini")}\"",
+        )
     }
 
     // 本地/云端安装用：无 release 签名配置时复用 debug 密钥，便于 adb install。
@@ -85,7 +120,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.util)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.kyant.backdrop)
+    implementation(libs.kyant.shapes)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.window.size)
@@ -95,7 +133,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.image.labeling)
+    implementation(libs.okhttp)
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime)

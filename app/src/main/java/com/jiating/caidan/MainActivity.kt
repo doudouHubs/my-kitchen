@@ -26,7 +26,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repository = (application as MealApplication).container.repository
         setContent {
-            val settings by repository.observeSettings().collectAsStateWithLifecycle(initialValue = null)
+            val observedSettings by repository.observeSettings().collectAsStateWithLifecycle(initialValue = null)
+            val settings = observedSettings
             val theme = settings?.theme ?: ThemeMode.SYSTEM
             val dark = when (theme) {
                 ThemeMode.LIGHT -> false
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 if (settings == null) {
                     Box(Modifier.fillMaxSize())
                 } else {
-                    MealApp()
+                    MealApp(liquidGlassDynamics = settings.liquidGlassDynamics)
                 }
             }
         }

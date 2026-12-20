@@ -6,7 +6,9 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -18,15 +20,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,23 +61,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.label.ImageLabeling
-import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.jiating.caidan.R
-import com.jiating.caidan.domain.FridgeFoodLabels
+import com.jiating.caidan.data.vision.FridgeVisionClient
+import com.jiating.caidan.data.vision.FridgeVisionConfig
+import com.jiating.caidan.data.vision.FridgeVisionException
+import com.jiating.caidan.data.vision.JpegCompressor
 import com.jiating.caidan.domain.FridgeItem
 import com.jiating.caidan.domain.SaveFridgeResult
 import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.mealViewModel
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 data class ScanCandidate(
     val name: String,
@@ -89,6 +94,7 @@ fun FridgeScanScreen(onBack: () -> Unit) {
     val layout = rememberMenuLayout()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val visionClient = remember { FridgeVisionClient() }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -107,8 +113,86 @@ fun FridgeScanScreen(onBack: () -> Unit) {
     var candidates by remember { mutableStateOf<List<ScanCandidate>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var lensFacing by remember { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
-    var busy by remember { mutableStateOf(false) }
+    var recognizing by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("") }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    val captureExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(Unit) {
+        onDispose { captureExecutor.shutdown() }
+    }
+
+    fun takePhoto() {
+        val capture = imageCapture
+        if (capture == null || recognizing || saving) return
+        if (!FridgeVisionConfig.isConfigured) {
+            scope.launch {
+                snackbar.showSnackbar(context.getString(R.string.fridge_scan_need_api_key))
+            }
+            return
+        }
+        recognizing = true
+        statusText = context.getString(R.string.fridge_scan_searching)
+        capture.takePicture(
+            captureExecutor,
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    scope.launch {
+                        try {
+                            val jpeg = withContext(Dispatchers.Default) {
+                                image.use { proxy ->
+                                    val bitmap = proxy.toBitmap()
+                                    try {
+                                        JpegCompressor.fromBitmap(bitmap)
+                                    } finally {
+                                        if (!bitmap.isRecycled) bitmap.recycle()
+                                    }
+                                }
+                            }
+                            val foods = visionClient.recognize(jpeg)
+                            candidates = foods.map {
+                                ScanCandidate(
+                                    name = it.name,
+                                    unit = it.unit,
+                                    defaultAmount = it.defaultAmount,
+                                    confidence = it.confidence,
+                                )
+                            }
+                            selected = emptySet()
+                            statusText = context.getString(R.string.fridge_scan_found, candidates.size)
+                        } catch (error: Exception) {
+                            Log.w("FridgeScan", "recognize failed", error)
+                            val message = when (error) {
+                                is FridgeVisionException.NotConfigured ->
+                                    context.getString(R.string.fridge_scan_need_api_key)
+                                is FridgeVisionException.Empty ->
+                                    context.getString(R.string.fridge_scan_empty_result)
+                                is FridgeVisionException.Network ->
+                                    context.getString(R.string.fridge_scan_network_error)
+                                is FridgeVisionException.Api ->
+                                    error.message ?: context.getString(R.string.fridge_scan_api_error)
+                                else -> context.getString(R.string.fridge_scan_api_error)
+                            }
+                            snackbar.showSnackbar(message)
+                            statusText = context.getString(R.string.fridge_scan_idle)
+                        } finally {
+                            recognizing = false
+                        }
+                    }
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    Log.e("FridgeScan", "capture failed", exception)
+                    scope.launch {
+                        recognizing = false
+                        statusText = context.getString(R.string.fridge_scan_idle)
+                        snackbar.showSnackbar(context.getString(R.string.fridge_scan_camera_error))
+                    }
+                }
+            },
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -145,9 +229,9 @@ fun FridgeScanScreen(onBack: () -> Unit) {
                         )
                     }
                     TextButton(
-                        enabled = selected.isNotEmpty() && !busy,
+                        enabled = selected.isNotEmpty() && !saving && !recognizing,
                         onClick = {
-                            busy = true
+                            saving = true
                             scope.launch {
                                 var added = 0
                                 var dup = 0
@@ -167,7 +251,7 @@ fun FridgeScanScreen(onBack: () -> Unit) {
                                         SaveFridgeResult.BlankName -> Unit
                                     }
                                 }
-                                busy = false
+                                saving = false
                                 selected = emptySet()
                                 val msg = buildString {
                                     if (added > 0) append(context.getString(R.string.fridge_scan_added, added))
@@ -209,21 +293,27 @@ fun FridgeScanScreen(onBack: () -> Unit) {
                             .weight(1f)
                             .fillMaxWidth(),
                     ) {
-                        CameraLabelPreview(
+                        CameraCapturePreview(
                             lensFacing = lensFacing,
-                            onCandidates = { next ->
-                                candidates = next
-                                statusText = if (next.isEmpty()) {
-                                    context.getString(R.string.fridge_scan_searching)
-                                } else {
-                                    context.getString(R.string.fridge_scan_found, next.size)
-                                }
-                            },
+                            onImageCaptureReady = { imageCapture = it },
                             onError = { message ->
                                 scope.launch { snackbar.showSnackbar(message) }
                             },
                         )
-                        if (busy) {
+                        FloatingActionButton(
+                            onClick = { takePhoto() },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 20.dp),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Icon(
+                                Icons.Filled.PhotoCamera,
+                                contentDescription = stringResource(R.string.fridge_scan_shutter),
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        if (recognizing || saving) {
                             CircularProgressIndicator(Modifier.align(Alignment.Center))
                         }
                     }
@@ -242,13 +332,20 @@ fun FridgeScanScreen(onBack: () -> Unit) {
                                 ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            if (!FridgeVisionConfig.isConfigured) {
+                                Text(
+                                    stringResource(R.string.fridge_scan_need_api_key),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
                             Text(
                                 stringResource(R.string.fridge_scan_help),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                statusText.ifBlank { stringResource(R.string.fridge_scan_searching) },
+                                statusText.ifBlank { stringResource(R.string.fridge_scan_idle) },
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             if (candidates.isEmpty()) {
@@ -291,27 +388,18 @@ fun FridgeScanScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun CameraLabelPreview(
+private fun CameraCapturePreview(
     lensFacing: Int,
-    onCandidates: (List<ScanCandidate>) -> Unit,
+    onImageCaptureReady: (ImageCapture?) -> Unit,
     onError: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-    val labeler = remember {
-        ImageLabeling.getClient(
-            ImageLabelerOptions.Builder().setConfidenceThreshold(0.5f).build(),
-        )
-    }
-    val analyzing = remember { AtomicBoolean(false) }
-    val lastRunMs = remember { AtomicLong(0L) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
-            analysisExecutor.shutdown()
-            labeler.close()
+            onImageCaptureReady(null)
             runCatching {
                 ProcessCameraProvider.getInstance(context).get().unbindAll()
             }
@@ -325,61 +413,18 @@ private fun CameraLabelPreview(
             val preview = Preview.Builder().build().also {
                 it.surfaceProvider = view.surfaceProvider
             }
-            val analysis = ImageAnalysis.Builder()
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+            val capture = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .build()
-            analysis.setAnalyzer(analysisExecutor) { imageProxy ->
-                val now = System.currentTimeMillis()
-                if (now - lastRunMs.get() < 700L || !analyzing.compareAndSet(false, true)) {
-                    imageProxy.close()
-                    return@setAnalyzer
-                }
-                lastRunMs.set(now)
-                val mediaImage = imageProxy.image
-                if (mediaImage == null) {
-                    analyzing.set(false)
-                    imageProxy.close()
-                    return@setAnalyzer
-                }
-                val image = InputImage.fromMediaImage(
-                    mediaImage,
-                    imageProxy.imageInfo.rotationDegrees,
-                )
-                labeler.process(image)
-                    .addOnSuccessListener { labels ->
-                        val mapped = labels.mapNotNull { label ->
-                            val food = FridgeFoodLabels.mapLabel(label.text, label.confidence)
-                                ?: return@mapNotNull null
-                            ScanCandidate(
-                                name = food.name,
-                                unit = food.unit,
-                                defaultAmount = food.defaultAmount,
-                                confidence = label.confidence,
-                            )
-                        }
-                            .groupBy { it.name }
-                            .map { (_, list) -> list.maxBy { it.confidence } }
-                            .sortedByDescending { it.confidence }
-                            .take(8)
-                            .filter { it.name !in setOf("食材", "蔬菜", "水果") }
-                        view.post { onCandidates(mapped) }
-                    }
-                    .addOnFailureListener { error ->
-                        Log.w("FridgeScan", "label failed", error)
-                    }
-                    .addOnCompleteListener {
-                        analyzing.set(false)
-                        imageProxy.close()
-                    }
-            }
             val selector = CameraSelector.Builder()
                 .requireLensFacing(lensFacing)
                 .build()
             cameraProvider.unbindAll()
-            cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
+            cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
+            onImageCaptureReady(capture)
         } catch (error: Exception) {
             Log.e("FridgeScan", "camera bind failed", error)
+            onImageCaptureReady(null)
             onError(context.getString(R.string.fridge_scan_camera_error))
         }
     }
@@ -395,7 +440,6 @@ private fun CameraLabelPreview(
     )
 }
 
-/** Guava ListenableFuture → coroutine。 */
 private suspend fun <T> com.google.common.util.concurrent.ListenableFuture<T>.await(): T =
     suspendCancellableCoroutine { cont ->
         addListener(

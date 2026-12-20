@@ -118,10 +118,10 @@ private val LightMealPalette = MealPalette(
     lunch = Accent,
     dinner = Color(0xFF5E5CE6),
     snack = Color(0xFF30D158),
-    glassStroke = Color.White.copy(alpha = 0.55f),
-    glassFill = Color.White.copy(alpha = 0.42f),
+    glassStroke = Color.White.copy(alpha = 0.62f),
+    glassFill = Color.White.copy(alpha = 0.34f),
     backdrop = Brush.verticalGradient(
-        listOf(Color(0xFFEEF3FA), Color(0xFFE4ECF8), Color(0xFFD7E4F5)),
+        listOf(Color(0xFFF4F7FC), Color(0xFFE7EEF8), Color(0xFFD5E3F4)),
     ),
 )
 
@@ -133,8 +133,8 @@ private val DarkMealPalette = MealPalette(
     lunch = AccentDark,
     dinner = Color(0xFFBFBFFF),
     snack = Color(0xFF30D158),
-    glassStroke = Color.White.copy(alpha = 0.18f),
-    glassFill = Color.White.copy(alpha = 0.08f),
+    glassStroke = Color.White.copy(alpha = 0.22f),
+    glassFill = Color.White.copy(alpha = 0.10f),
     backdrop = Brush.verticalGradient(
         listOf(Color(0xFF0B1220), Color(0xFF121A2C), Color(0xFF182235)),
     ),
@@ -151,17 +151,19 @@ private val MealShapes = Shapes(
 )
 
 private val MealTypography = Typography(
-    displaySmall = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
+    displaySmall = TextStyle(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold),
+    headlineLarge = TextStyle(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold),
     headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
     headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal),
+    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium),
 )
 
 @Composable

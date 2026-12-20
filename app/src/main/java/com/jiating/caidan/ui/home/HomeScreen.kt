@@ -56,6 +56,7 @@ import com.jiating.caidan.ui.TopLevelScaffold
 import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
 import com.jiating.caidan.ui.theme.LocalMealPalette
 
@@ -89,11 +90,12 @@ fun HomeScreen(
                     exit = fadeOut(),
                 ) {
                     LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = layout.pagePadding,
                             end = layout.pagePadding,
                             top = 12.dp,
-                            bottom = 40.dp,
+                            bottom = 40.dp + LocalMealBottomBarInset.current,
                         ),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {

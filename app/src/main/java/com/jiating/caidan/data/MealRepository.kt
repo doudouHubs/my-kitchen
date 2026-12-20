@@ -243,4 +243,8 @@ class MealRepository(
     suspend fun setDinnerReminderEnabled(enabled: Boolean) {
         updateSettings { it.copy(dinnerReminderEnabled = enabled) }
     }
+
+    suspend fun setLiquidGlassDynamics(enabled: Boolean) {
+        updateSettings { it.copy(liquidGlassDynamics = enabled) }
+    }
 }

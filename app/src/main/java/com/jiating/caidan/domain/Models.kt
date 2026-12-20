@@ -123,6 +123,7 @@ data class AppSettings(
     val breakfastReminderEnabled: Boolean = true,
     val lunchReminderEnabled: Boolean = true,
     val dinnerReminderEnabled: Boolean = true,
+    val liquidGlassDynamics: Boolean = true,
 ) {
     fun reminderEnabled(slotName: String): Boolean {
         if (!mealRemindersEnabled) return false
@@ -143,6 +144,7 @@ data class AppSettings(
             breakfastReminderEnabled = true,
             lunchReminderEnabled = true,
             dinnerReminderEnabled = true,
+            liquidGlassDynamics = true,
         )
     }
 }

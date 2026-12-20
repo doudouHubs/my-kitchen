@@ -3,6 +3,7 @@ package com.jiating.caidan.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import com.jiating.caidan.BuildConfig
 import com.jiating.caidan.R
 import com.jiating.caidan.data.MealRepository
+import com.jiating.caidan.data.vision.FridgeVisionConfig
 import com.jiating.caidan.domain.AppSettings
 import com.jiating.caidan.domain.ThemeMode
 import com.jiating.caidan.notifications.MealReminderScheduler
@@ -46,6 +49,7 @@ import com.jiating.caidan.ui.common.SectionTitle
 import com.jiating.caidan.ui.common.Stepper
 import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -85,6 +89,10 @@ class SettingsViewModel(private val repository: MealRepository) : ViewModel() {
     fun setDinnerReminderEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setDinnerReminderEnabled(enabled) }
     }
+
+    fun setLiquidGlassDynamics(enabled: Boolean) {
+        viewModelScope.launch { repository.setLiquidGlassDynamics(enabled) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,9 +126,14 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
         currentRoute = TopDestination.SETTINGS.route,
         onNavigate = onNavigate,
         topBar = {
-            TopAppBar(title = {
-                Text(stringResource(R.string.settings_title), modifier = Modifier.semantics { heading() })
-            })
+            TopAppBar(
+                title = {
+                    Text(stringResource(R.string.settings_title), modifier = Modifier.semantics { heading() })
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
+            )
         },
     ) { padding ->
         val layout = rememberMenuLayout()
@@ -128,6 +141,8 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
             if (layout.twoPane) {
                 Row(
                     Modifier
+                        .fillMaxSize()
+                        .padding(bottom = LocalMealBottomBarInset.current)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = layout.pagePadding, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -138,12 +153,16 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         ThemeSettingsCard(settings, viewModel)
+                        LiquidGlassSettingsCard(settings, viewModel)
+                        VisionSettingsCard()
                         AboutCard()
                     }
                 }
             } else {
             Column(
                 Modifier
+                    .fillMaxSize()
+                    .padding(bottom = LocalMealBottomBarInset.current)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = layout.pagePadding, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -151,6 +170,8 @@ fun SettingsScreen(onNavigate: (String) -> Unit) {
                 FamilySettingsCard(shownName, { name = it }, settings, viewModel)
                 NotificationSettingsCard(settings, viewModel) { askPermission = true }
                 ThemeSettingsCard(settings, viewModel)
+                LiquidGlassSettingsCard(settings, viewModel)
+                VisionSettingsCard()
                 AboutCard()
             }
             }
@@ -273,6 +294,25 @@ private fun ReminderSwitchRow(
 }
 
 @Composable
+private fun LiquidGlassSettingsCard(settings: AppSettings, viewModel: SettingsViewModel) {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle(stringResource(R.string.settings_liquid_glass))
+            Text(
+                stringResource(R.string.settings_liquid_glass_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ReminderSwitchRow(
+                label = stringResource(R.string.settings_liquid_glass),
+                checked = settings.liquidGlassDynamics,
+                onChecked = viewModel::setLiquidGlassDynamics,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ThemeSettingsCard(settings: com.jiating.caidan.domain.AppSettings, viewModel: SettingsViewModel) {
     WarmCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -291,6 +331,33 @@ private fun ThemeSettingsCard(settings: com.jiating.caidan.domain.AppSettings, v
                     ) { Text(label) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VisionSettingsCard() {
+    WarmCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTitle(stringResource(R.string.settings_vision))
+            Text(
+                if (FridgeVisionConfig.isConfigured) {
+                    stringResource(R.string.settings_vision_configured, FridgeVisionConfig.model)
+                } else {
+                    stringResource(R.string.settings_vision_missing)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (FridgeVisionConfig.isConfigured) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            Text(
+                stringResource(R.string.settings_vision_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

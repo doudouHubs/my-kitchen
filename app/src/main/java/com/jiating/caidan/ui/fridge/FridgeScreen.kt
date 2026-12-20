@@ -54,6 +54,7 @@ import com.jiating.caidan.ui.common.PageFrame
 import com.jiating.caidan.ui.common.WarmCard
 import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.mealViewModel
+import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
 import kotlin.math.round
 import kotlinx.coroutines.flow.SharingStarted
@@ -164,11 +165,12 @@ fun FridgeScreen(
                 else -> {
                     val list = items!!
                     LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = layout.pagePadding,
                             end = layout.pagePadding,
                             top = 12.dp,
-                            bottom = 96.dp,
+                            bottom = 96.dp + LocalMealBottomBarInset.current,
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -244,9 +246,9 @@ private fun FridgeRow(
     var slider by remember(item.id, item.amount, item.unit) {
         mutableFloatStateOf((item.amount ?: 0.0).toFloat().coerceIn(0f, axis.max))
     }
-    WarmCard {
+    WarmCard(dense = true) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -272,6 +274,7 @@ private fun FridgeRow(
                 },
                 valueRange = 0f..axis.max,
                 steps = if (axis.step <= 0f) 0 else ((axis.max / axis.step).toInt() - 1).coerceAtLeast(0),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
             )
         }
     }
