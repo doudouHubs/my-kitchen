@@ -17,7 +17,7 @@ import java.time.LocalDate
 /**
  * 第一次打开时写入一份能直接用的家常菜单：优先导入 HowToCook 下饭菜，
  * 再补本地示例菜、三位家人，以及本周示例安排。
- * 菜谱按 2 人份写，示例菜单按 3 人份排，生成采购清单时能看到用量被放大。
+ * 菜谱按 2 人份写，示例菜单按 3 人份排。
  */
 internal suspend fun MealDatabase.insertSeed(
     weekStart: LocalDate,

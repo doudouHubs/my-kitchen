@@ -29,7 +29,7 @@ class FamilyAvatarScreenshotTest {
         val artifacts = File("/opt/cursor/artifacts").apply { mkdirs() }
 
         rule.waitUntil(15_000) {
-            rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("今天吃什么").fetchSemanticsNodes().isNotEmpty()
         }
         clickLast("家人")
         rule.waitUntil(15_000) {
