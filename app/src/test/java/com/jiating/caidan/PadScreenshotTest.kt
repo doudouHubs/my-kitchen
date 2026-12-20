@@ -41,11 +41,11 @@ class PadScreenshotTest {
         val artifacts = File("/opt/cursor/artifacts/pad-$folder").apply { mkdirs() }
 
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("今天吃什么").fetchSemanticsNodes().isNotEmpty()
         }
         saveBoth(out, artifacts, "01-home.png")
 
-        clickText("菜谱", preferLast = true)
+        clickText("今日推荐", preferLast = false)
         rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("搜索菜名、食材或标签").fetchSemanticsNodes().isNotEmpty()
         }

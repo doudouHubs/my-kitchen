@@ -158,8 +158,8 @@ fun MealApp(liquidGlassDynamics: Boolean = true) {
 }
 
 private fun String?.isTopLevelChrome(): Boolean {
-    return this == TopDestination.WEEK.route ||
-        this == TopDestination.DISHES.route ||
+    // 首页磁贴铺满，不显示底栏；进入一周页或其他子页后再出现现有五项。
+    return this == TopDestination.DISHES.route ||
         this == TopDestination.FRIDGE.route ||
         this == TopDestination.FAMILY.route ||
         this == TopDestination.SETTINGS.route ||

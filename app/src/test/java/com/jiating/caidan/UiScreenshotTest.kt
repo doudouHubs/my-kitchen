@@ -28,13 +28,12 @@ class UiScreenshotTest {
     fun captureMainScreens() {
         val out = File("../docs/screenshots").apply { mkdirs() }
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodesWithText("林家小厨").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("家庭菜单").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("今天吃什么").fetchSemanticsNodes().isNotEmpty()
         }
         rule.waitForIdle()
         save(out, "01-home.png")
 
-        rule.onNodeWithText("菜谱").performClick()
+        rule.onNodeWithText("今日推荐").performClick()
         rule.waitUntil(timeoutMillis = 15_000) {
             rule.onAllNodesWithText("搜索菜名、食材或标签").fetchSemanticsNodes().isNotEmpty()
         }

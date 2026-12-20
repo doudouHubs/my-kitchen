@@ -76,6 +76,31 @@
     <string name="home_family_ok">本周菜单暂时没有忌口冲突</string>
     <string name="home_family_alert_count">本周有 %1$d 条忌口提醒</string>
     <string name="home_family_alert_line">%1$s · %2$s（%3$s）</string>
+    <string name="home_tile_today">今天吃什么</string>
+    <string name="home_tile_today_hint">今天吃什么 · 点进去排今天</string>
+    <string name="home_tile_next_meal">下一顿：%1$s</string>
+    <string name="home_tile_next_done">今天的正餐已过</string>
+    <string name="home_tile_meal_empty">还没安排</string>
+    <string name="home_tile_pending">今日待处理</string>
+    <string name="home_tile_pending_none">今天没有待处理的事</string>
+    <string name="home_tile_expiring_count">%1$d 件临期</string>
+    <string name="home_tile_unplanned">%1$s未排</string>
+    <string name="home_tile_recommend">今日推荐</string>
+    <string name="home_tile_recommend_hint">今日推荐 · 补空着的餐</string>
+    <string name="home_tile_recommend_empty">冰箱对不上现有菜谱，先去看看库存</string>
+    <string name="home_tile_recommend_no_fridge">先把家里已有的食材记进冰箱</string>
+    <string name="home_tile_stats">统计</string>
+    <string name="home_tile_stats_hint">统计 · 本周安排和家里存量</string>
+    <string name="home_tile_week_slots">本周已排餐次</string>
+    <string name="home_tile_week_slots_value">%1$d / %2$d</string>
+    <string name="home_tile_fridge_kinds">冰箱食材种类</string>
+    <string name="home_tile_expiring_kinds">临期食材数</string>
+    <string name="home_tile_dish_total">菜谱总数</string>
+    <string name="home_tile_fridge_count">%1$d 种</string>
+    <string name="home_tile_fridge_hint">先看临期，再决定做什么。</string>
+    <string name="home_tile_family_names">%1$s</string>
+    <string name="home_tile_family_empty">还没添加家人</string>
+    <string name="home_tile_family_hint">忌口冲突会写在这里。</string>
 
     <string name="cd_prev_week">上一周</string>
     <string name="cd_next_week">下一周</string>
@@ -116,7 +141,6 @@
     <string name="week_meal_count">%1$d 道菜</string>
     <string name="week_add_snack">添加加餐</string>
     <string name="week_empty_day">这一天还空着。点上面的日期，可以看看已经排好的几天。</string>
-    <string name="week_generate">生成本周采购清单</string>
     <string name="week_minutes">大约 %1$d 分钟</string>
     <string name="week_servings">%1$d人份</string>
     <string name="week_open_recipe">查看做法</string>
@@ -126,7 +150,7 @@
     <string name="copy_body">本周已经有安排。复制上周会先清空本周，再把上周的菜原样排过来。</string>
     <string name="copy_confirm">覆盖并复制</string>
     <string name="clear_title">清空本周</string>
-    <string name="clear_body">本周已安排的菜都会去掉。已经生成的采购清单还会留着，需要的话可以再生成一次。</string>
+    <string name="clear_body">本周已安排的菜都会去掉。</string>
     <string name="clear_confirm">清空</string>
 
     <string name="add_conflict_title">这道菜和家人的忌口冲突</string>
@@ -143,7 +167,7 @@
     <string name="dish_search">搜索菜名、食材或标签</string>
     <string name="dish_all">全部</string>
     <string name="dish_empty_title">菜谱还是空的</string>
-    <string name="dish_empty_body">先记一道家里常做的菜，排菜单和采购清单都会用到它。</string>
+    <string name="dish_empty_body">先记一道家里常做的菜，排菜单时会用到它。</string>
     <string name="dish_add">新菜</string>
     <string name="dish_new_title">新菜</string>
     <string name="dish_edit_title">编辑菜谱</string>
@@ -155,7 +179,7 @@
     <string name="dish_minutes_value">%1$d 分钟</string>
     <string name="dish_servings">菜谱份量</string>
     <string name="dish_servings_value">%1$d 人份</string>
-    <string name="dish_servings_help">采购清单会按这一餐的实际人数，相对这个份量放大或缩小用量。</string>
+    <string name="dish_servings_help">这道菜按这个人数来写用料。</string>
     <string name="dish_tags">标签</string>
     <string name="dish_tags_help">标上「辣」「海鲜」「坚果」之后，排菜单时会和家人的忌口对照。</string>
     <string name="dish_suggest">建议标签</string>
@@ -211,31 +235,6 @@
     <string name="dish_can_cook_empty_members">还没有家人，去「家人」页添加后再标记会做。</string>
     <string name="cd_toggle_member_can_cook">切换%1$s是否会做这道菜</string>
 
-    <string name="shopping_title">采购清单</string>
-    <string name="shopping_help">相同食材已合并。改了菜单之后，可以重新生成。</string>
-    <string name="shopping_progress">已买 %1$d / %2$d</string>
-    <string name="shopping_done">这周要买的都勾完了</string>
-    <string name="shopping_generate">按本周菜单生成</string>
-    <string name="shopping_regenerate">重新生成</string>
-    <string name="shopping_empty_title">这周的采购清单还没生成</string>
-    <string name="shopping_empty_body">按本周已经安排的菜汇总食材，一样的会合并到一起。</string>
-    <string name="shopping_clear_checked">清掉已买的</string>
-    <string name="shopping_clear_title">清掉已买的？</string>
-    <string name="shopping_clear_body">勾过的项目会从这周的清单里删除。</string>
-    <string name="shopping_clear_confirm">清掉</string>
-    <string name="shopping_add">手动添加</string>
-    <string name="shopping_add_title">添加一项</string>
-    <string name="shopping_name">名称</string>
-    <string name="shopping_name_error">请填写名称</string>
-    <string name="shopping_confirm_add">添加</string>
-    <string name="shopping_also_to_taste">%1$s，另有适量</string>
-    <string name="shopping_from">来自 %1$s</string>
-    <string name="shopping_from_more">来自 %1$s等 %2$d 道菜</string>
-    <string name="shopping_manual">手动添加</string>
-    <string name="shopping_regen_title">重新生成采购清单？</string>
-    <string name="shopping_regen_body">会按当前菜单覆盖自动汇总的项目。已经勾过的会尽量保持勾选，你手动加的项目不会删。</string>
-    <string name="shopping_regen_confirm">重新生成</string>
-
     <string name="settings_title">设置</string>
     <string name="settings_family">家里</string>
     <string name="settings_family_name">家庭名称</string>
@@ -267,7 +266,7 @@
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
     <string name="settings_about">关于</string>
-    <string name="settings_about_body">家庭菜单把一周三餐、菜谱、忌口和采购清单都记在这台设备上。不需要登录；冰箱拍照识别食材时会联网调用视觉服务，图片仅用于当次识别。</string>
+    <string name="settings_about_body">家庭菜单把一周三餐、菜谱和忌口都记在这台设备上。不需要登录；冰箱拍照识别食材时会联网调用视觉服务，图片仅用于当次识别。</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_seed_note">示例菜谱、家人和本周菜单只在第一次打开时写入。</string>
     <string name="settings_vision">冰箱扫描识别</string>
@@ -280,8 +279,5 @@
     <string name="msg_week_cleared">本周菜单已清空</string>
     <string name="msg_week_already_empty">本周本来就是空的</string>
     <string name="msg_save_failed">没有保存成功，请再试一次</string>
-    <string name="msg_shopping_ready">已生成本周采购，共 %1$d 项</string>
     <string name="msg_week_has_no_meals">本周还没有安排菜品</string>
-    <string name="msg_manual_added">已加到采购清单</string>
-    <string name="msg_checked_cleared">已买的项目已清掉</string>
 </resources>
