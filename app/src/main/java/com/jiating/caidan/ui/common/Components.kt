@@ -108,7 +108,7 @@ fun EmptyState(
         )
         if (actionLabel != null && onAction != null) {
             GlassButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) {
-                Text(actionLabel, color = MaterialTheme.colorScheme.primary)
+                Text(actionLabel)
             }
         }
     }

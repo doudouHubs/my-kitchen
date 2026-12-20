@@ -215,7 +215,7 @@ private fun MealTabContent(
     selectedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val unselected = if (isLight) {
-        Color(0xFF1C1C1E).copy(alpha = 0.40f)
+        Color(0xFF636366)
     } else {
         Color.White.copy(alpha = 0.46f)
     }

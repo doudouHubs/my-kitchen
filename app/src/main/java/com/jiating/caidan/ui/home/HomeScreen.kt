@@ -58,7 +58,6 @@ import com.jiating.caidan.ui.layout.rememberMenuLayout
 import com.jiating.caidan.ui.mealViewModel
 import com.jiating.caidan.ui.navigation.LocalMealBottomBarInset
 import com.jiating.caidan.ui.navigation.TopDestination
-import com.jiating.caidan.ui.theme.LocalMealPalette
 
 /**
  * Apple Store 风格首页：大标题 + 留白 + 圆角大卡片（全部使用实拍图底图）。
@@ -344,7 +343,7 @@ private fun FamilyPulseCard(
                     Icon(
                         Icons.Filled.Warning,
                         contentDescription = null,
-                        tint = LocalMealPalette.current.warning,
+                        tint = Color.White,
                     )
                     Text(
                         stringResource(

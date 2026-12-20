@@ -1,6 +1,7 @@
 package com.jiating.caidan.ui
 
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -78,6 +79,7 @@ fun MealApp(liquidGlassDynamics: Boolean = true) {
         Box(
             Modifier
                 .fillMaxSize()
+                .background(backdropColor)
                 .then(if (sampleBackdrop) Modifier.layerBackdrop(backdrop) else Modifier),
         ) {
             NavHost(

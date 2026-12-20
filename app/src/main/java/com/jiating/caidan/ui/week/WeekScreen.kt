@@ -709,6 +709,7 @@ private fun MealSection(
     onServings: (Long, Int) -> Unit,
 ) {
     val accent = mealAccent(meal)
+    val titleColor = mealTitleColor(meal)
     val dishes = entries.mapNotNull { entry ->
         dishesById[entry.dishId]?.let { entry to it }
     }
@@ -728,7 +729,7 @@ private fun MealSection(
                     Text(
                         meal.label,
                         style = MaterialTheme.typography.titleLarge,
-                        color = accent,
+                        color = titleColor,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
@@ -880,6 +881,14 @@ private fun mealAccent(meal: MealType) = when (meal) {
     MealType.LUNCH -> LocalMealPalette.current.lunch
     MealType.DINNER -> LocalMealPalette.current.dinner
     MealType.SNACK -> LocalMealPalette.current.snack
+}
+
+@Composable
+private fun mealTitleColor(meal: MealType) = when (meal) {
+    MealType.BREAKFAST -> LocalMealPalette.current.breakfastTitle
+    MealType.LUNCH -> LocalMealPalette.current.lunchTitle
+    MealType.DINNER -> LocalMealPalette.current.dinnerTitle
+    MealType.SNACK -> LocalMealPalette.current.snackTitle
 }
 
 private fun mealIcon(meal: MealType): ImageVector = when (meal) {

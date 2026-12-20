@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -198,39 +200,58 @@ fun GlassButton(
     val lensEnabled = LocalMealGlassLens.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     if (backdrop != null) {
-        Row(
-            modifier
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        vibrancy()
-                        blur(2f.dp.toPx())
-                        if (lensEnabled) {
-                            lens(12f.dp.toPx(), 24f.dp.toPx())
-                        }
-                    },
-                    highlight = { Highlight.Default },
-                    onDrawSurface = {
-                        drawRect(
-                            if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.38f),
-                        )
-                    },
-                )
-                .clickable(role = Role.Button, onClick = onClick)
-                .height(48.dp)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+        val glassContent = MaterialTheme.colorScheme.primary
+        CompositionLocalProvider(LocalContentColor provides glassContent) {
+            Row(
+                modifier
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            vibrancy()
+                            blur(2f.dp.toPx())
+                            if (lensEnabled) {
+                                lens(12f.dp.toPx(), 24f.dp.toPx())
+                            }
+                        },
+                        highlight = { Highlight.Default },
+                        onDrawSurface = {
+                            drawRect(
+                                if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.38f),
+                            )
+                        },
+                    )
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .height(48.dp)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
         return
+    }
+    val fallbackContainer = if (dark) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        Color(0xFF0057D9)
+    }
+    val fallbackContent = if (dark) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        Color.White
     }
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = modifier.height(48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = fallbackContainer,
+            contentColor = fallbackContent,
+        ),
     ) {
-        content()
+        CompositionLocalProvider(LocalContentColor provides fallbackContent) {
+            content()
+        }
     }
 }
 
