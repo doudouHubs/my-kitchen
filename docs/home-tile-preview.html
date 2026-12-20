@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>家庭菜单 · 磁贴首页预览（未定稿）</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --ink: #f4f1ea;
+      --muted: #c9c2b4;
+      --gap: 8px;
+      --today: #c45c26;
+      --todo: #8c2f2f;
+      --rec: #2f6f4e;
+      --stat: #245b8a;
+      --fridge: #1f6f78;
+      --family: #6b4c7a;
+      --dish: #8a6230;
+      --set: #3d4654;
+      --bar: #171d24;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 1024px; min-height: 768px; height: 100%; background: #07090c; color: var(--ink); font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif; }
+    .phone {
+      width: 100%;
+      min-width: 1024px;
+      min-height: 768px;
+      height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    #home {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .banner {
+      font-size: 12px;
+      line-height: 1.4;
+      padding: 8px 12px;
+      background: #3a2a12;
+      color: #f3d7a1;
+    }
+    header.home-head, header.sub-head {
+      padding: 16px 20px 8px;
+    }
+    .eyebrow { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; }
+    h1 { margin: 4px 0 0; font-size: 32px; font-weight: 650; }
+    .sub { color: var(--muted); margin-top: 4px; font-size: 15px; }
+    .tiles {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr 1.15fr;
+      grid-template-rows: 1.15fr 1fr;
+      gap: 10px;
+      padding: 10px;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+    }
+    .tile {
+      border: 0;
+      color: white;
+      text-align: left;
+      padding: 18px;
+      min-height: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .tile.today { grid-column: 1; grid-row: 1 / span 2; }
+    .tile.todo { grid-column: 2; grid-row: 1; }
+    .tile.rec { grid-column: 3; grid-row: 1; }
+    .tile.stat { grid-column: 4; grid-row: 1 / span 2; }
+    .tile.fridge { grid-column: 2; grid-row: 2; }
+    .tile.family { grid-column: 3; grid-row: 2; }
+    .tile .k { font-size: 13px; opacity: 0.86; }
+    .tile h2 { margin: 0; font-size: 26px; font-weight: 650; }
+    .tile p, .tile li { margin: 0; font-size: 16px; line-height: 1.45; }
+    .tile ul { margin: 0; padding-left: 18px; }
+    .tile {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.75);
+    }
+    .today {
+      background-image: linear-gradient(180deg, rgba(20,10,6,0.28), rgba(20,10,6,0.78)), url("home-tile-assets/today.webp");
+    }
+    .todo {
+      background-image: linear-gradient(180deg, rgba(40,16,8,0.30), rgba(40,16,8,0.78)), url("home-tile-assets/todo.jpg");
+    }
+    .rec {
+      background-image: linear-gradient(180deg, rgba(12,24,14,0.28), rgba(12,24,14,0.78)), url("home-tile-assets/recommend.jpg");
+    }
+    .stat {
+      background: #1b4468;
+      background-image: none;
+      text-shadow: none;
+      gap: 10px;
+    }
+    .stat .metric {
+      display: grid;
+      gap: 4px;
+    }
+    .stat .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .stat .metric b {
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .stat .bar {
+      height: 8px;
+      background: rgba(255,255,255,0.18);
+      overflow: hidden;
+    }
+    .stat .bar > span {
+      display: block;
+      height: 100%;
+      background: #9fd0f2;
+    }
+    .stat .week-mini {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 72px;
+      margin-top: 2px;
+    }
+    .stat .week-mini div {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 100%;
+      font-size: 11px;
+      color: #d5e7f5;
+    }
+    .stat .week-mini i {
+      display: block;
+      width: 100%;
+      background: #9fd0f2;
+    }
+    .stat .week-mini .empty i {
+      background: rgba(255,255,255,0.22);
+      height: 4px !important;
+    }
+    .fridge {
+      background-image: linear-gradient(180deg, rgba(8,20,22,0.28), rgba(8,20,22,0.78)), url("home-tile-assets/fridge.jpg");
+    }
+    .family {
+      background-image: linear-gradient(180deg, rgba(18,10,16,0.28), rgba(18,10,16,0.78)), url("home-tile-assets/family.webp");
+    }
+    .dish { background: var(--dish); }
+    .set { background: var(--set); }
+    .nums { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .nums b { display: block; font-size: 28px; }
+    .hidden { display: none !important; }
+    .page { flex: 1; padding: 0 14px 88px; overflow: auto; }
+    .card {
+      background: #1a222b;
+      padding: 12px;
+      margin: 8px 0;
+    }
+    .back {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid #4a5562;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    nav.tabs {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--bar);
+      border-top: 1px solid #2a333d;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: 0;
+      color: #9aa6b2;
+      padding: 10px 4px 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    nav.tabs button[aria-current="page"] { color: #fff; font-weight: 650; }
+    .meal { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #2a333d; }
+    .warn { color: #ffb4a8; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <section id="home">
+      <div class="tiles">
+        <button class="tile today" data-go="today">
+          <span class="k">今天吃什么 · 点进去排今天</span>
+          <h2>下一顿：午餐</h2>
+          <ul>
+            <li>早餐　银耳莲子羹</li>
+            <li>午餐　红烧茄子、米饭、清炒菠菜</li>
+            <li>晚餐　还没安排</li>
+          </ul>
+        </button>
+        <button class="tile todo" data-go="todo">
+          <span class="k">今日待处理</span>
+          <h2>6 件临期</h2>
+          <p>五花肉、鸡胸肉等 3 天内到期。晚餐未排。</p>
+        </button>
+        <button class="tile rec" data-go="rec">
+          <span class="k">今日推荐 · 补空着的晚餐</span>
+          <h2>番茄炒蛋</h2>
+          <p>冰箱有鸡蛋和番茄。家人会做。已排菜单优先，这里只补空餐。</p>
+        </button>
+        <button class="tile stat" data-go="stat">
+          <span class="k">统计 · 本周安排和家里存量</span>
+          <div class="metric">
+            <div class="metric-row"><span>本周已排餐次</span><b>14 / 21</b></div>
+            <div class="bar" aria-hidden="true"><span style="width:66.7%"></span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-row"><span>冰箱食材种类</span><b>40</b></div>
+          </div>
+          <div class="metric">
+            <div class="metric-row"><span>临期食材数</span><b>6</b></div>
+            <div class="bar" aria-hidden="true"><span style="width:15%"></span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-row"><span>菜谱总数</span><b>57</b></div>
+          </div>
+          <div class="week-mini" aria-label="本周每天已排早午晚餐次数">
+            <div><i style="height:48px"></i>一</div>
+            <div><i style="height:48px"></i>二</div>
+            <div><i style="height:32px"></i>三</div>
+            <div class="empty"><i></i>四</div>
+            <div><i style="height:32px"></i>五</div>
+            <div><i style="height:32px"></i>六</div>
+            <div><i style="height:32px"></i>日</div>
+          </div>
+        </button>
+        <button class="tile fridge" data-go="fridge">
+          <span class="k">冰箱</span>
+          <h2>40 种</h2>
+          <p>先看临期，再决定做什么。</p>
+        </button>
+        <button class="tile family" data-go="family">
+          <span class="k">家人</span>
+          <h2>3 位</h2>
+          <p>林妈妈忌海鲜和辣。小林忌坚果。</p>
+        </button>
+      </div>
+    </section>
+
+    <section id="sub" class="hidden">
+      <header class="sub-head">
+        <button class="back" id="backHome" type="button">返回磁贴首页</button>
+        <h1 id="subTitle">子页面</h1>
+        <div class="sub" id="subLead"></div>
+      </header>
+      <div class="page" id="subBody"></div>
+      <nav class="tabs" id="tabs" aria-label="子页面底部菜单">
+        <button type="button" data-tab="home">首页</button>
+        <button type="button" data-tab="dish">菜谱</button>
+        <button type="button" data-tab="fridge">冰箱</button>
+        <button type="button" data-tab="family">家人</button>
+        <button type="button" data-tab="settings">设置</button>
+      </nav>
+    </section>
+  </div>
+
+  <script>
+    const pages = {
+      today: {
+        tab: "home",
+        title: "今天 / 本周排餐",
+        lead: "从「今天吃什么」进来。完整改菜、改人数仍在这一层。",
+        html: `
+          <div class="card"><div class="meal"><span>早餐</span><span>银耳莲子羹</span></div>
+          <div class="meal"><span>午餐</span><span>红烧茄子、米饭、清炒菠菜</span></div>
+          <div class="meal"><span>晚餐</span><span class="warn">还没安排</span></div></div>
+          <div class="card">本周：周一到周六有安排，周日晚餐空着。复制上周、清空本周不放在首页磁贴。</div>`
+      },
+      todo: {
+        tab: "fridge",
+        title: "今日待处理",
+        lead: "临期、空餐。是否还包含忌口和菜单缺口，待确认。",
+        html: `
+          <div class="card">临期：隔夜米饭、牛肉末（约 2 天）；五花肉、鸡胸肉、排骨、牛腩（约 3 天）。</div>
+          <div class="card">晚餐还没安排。</div>
+          <div class="card">今日种子菜单未见忌口冲突。林妈妈不能吃海鲜，排虾蟹时这里应出现提醒。</div>`
+      },
+      rec: {
+        tab: "dish",
+        title: "今日推荐",
+        lead: "只补空餐或改主意。已排的早午餐不在这里重复推荐。",
+        html: `
+          <div class="card">番茄炒蛋 · 会做 · 鸡蛋、番茄在冰箱</div>
+          <div class="card">蒜蓉西兰花 · 会做 · 西兰花、蒜在冰箱</div>
+          <div class="card">紫菜蛋花汤 · 紫菜、鸡蛋在冰箱</div>`
+      },
+      stat: {
+        tab: "home",
+        title: "统计说明",
+        lead: "磁贴只放数字和进度，这里解释口径。统计维度仍待确认。",
+        html: `
+          <div class="card">本周已排餐次：早、午、晚里有菜的餐数，分母为 7×3。加餐不计入。预览按周日种子：14 / 21。</div>
+          <div class="card">冰箱食材种类：预览沿用首页冰箱磁贴的 40 种。</div>
+          <div class="card">临期食材数：预览沿用今日待处理的 6 件，即 3 天内到期或已过期。</div>
+          <div class="card">菜谱总数：HowToCook 导入与示例菜谱去重后 57 道。</div>
+          <div class="card">下方迷你柱是每天已排的早午晚餐次数：一 3、二 3、三 2、四 0、五 2、六 2、日 2。</div>`
+      },
+      fridge: {
+        tab: "fridge",
+        title: "冰箱",
+        lead: "子页才出现底栏。这里只做预览，不改真实库存。",
+        html: `<div class="card">示例库存含鸡蛋、番茄、五花肉、调味等。扫描和改数量仍在冰箱页完成。</div>`
+      },
+      family: {
+        tab: "family",
+        title: "家人",
+        lead: "口味和忌口。",
+        html: `<div class="card">林妈妈：忌辣、海鲜。</div><div class="card">林爸爸：能吃辣。</div><div class="card">小林：忌坚果、香菜。</div>`
+      },
+      dish: {
+        tab: "dish",
+        title: "菜谱",
+        lead: "库和会做标记。",
+        html: `<div class="card">首页没有菜谱磁贴。点「今日推荐」或子页底栏的「菜谱」进入。首页不承担导入。</div>`
+      },
+      settings: {
+        tab: "settings",
+        title: "设置",
+        lead: "首页没有设置磁贴。进入任一子页后，用底部菜单打开设置。",
+        html: `<div class="card">家庭名称、默认人数、用餐提醒、外观。</div>`
+      }
+    };
+
+    const home = document.getElementById("home");
+    const sub = document.getElementById("sub");
+    const subTitle = document.getElementById("subTitle");
+    const subLead = document.getElementById("subLead");
+    const subBody = document.getElementById("subBody");
+
+    function showHome() {
+      home.classList.remove("hidden");
+      sub.classList.add("hidden");
+    }
+
+    function showPage(key) {
+      const page = pages[key];
+      if (!page) return;
+      home.classList.add("hidden");
+      sub.classList.remove("hidden");
+      subTitle.textContent = page.title;
+      subLead.textContent = page.lead;
+      subBody.innerHTML = page.html;
+      document.querySelectorAll("#tabs button").forEach((btn) => {
+        btn.setAttribute("aria-current", btn.dataset.tab === page.tab ? "page" : "false");
+      });
+    }
+
+    document.querySelectorAll(".tile").forEach((tile) => {
+      tile.addEventListener("click", () => showPage(tile.dataset.go));
+    });
+    document.getElementById("backHome").addEventListener("click", showHome);
+    const start = location.hash.replace("#", "");
+    if (start && pages[start]) showPage(start);
+    document.querySelectorAll("#tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        if (tab === "home") showHome();
+        else if (tab === "dish") showPage("dish");
+        else if (tab === "fridge") showPage("fridge");
+        else if (tab === "family") showPage("family");
+        else showPage("settings");
+      });
+    });
+  </script>
+</body>
+</html>
